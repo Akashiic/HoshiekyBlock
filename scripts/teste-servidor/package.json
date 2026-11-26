@@ -1,0 +1,8 @@
+{
+  "name": "hoshiekyblock-teste-servidor",
+  "private": true,
+  "description": "Bots de teste do HoshiekyBlock num Crucible 1.7.10 de verdade",
+  "dependencies": {
+    "minecraft-protocol": "1.68.0"
+  }
+}

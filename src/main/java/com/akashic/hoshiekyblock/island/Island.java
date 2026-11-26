@@ -1,0 +1,133 @@
+package com.akashic.hoshiekyblock.island;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+import com.akashic.hoshiekyblock.grid.GridPosition;
+import com.akashic.hoshiekyblock.grid.SpiralGrid;
+
+/**
+ * An island: its place on the grid (fixed for life), its owner and members, and its home point. Mutated only on the
+ * server thread, through {@link IslandRegistry} so the player index stays in step.
+ */
+public final class Island {
+
+    private final UUID id;
+    private final long index;
+    private final GridPosition cell;
+    private final long createdAt;
+    private final UUID owner;
+    private String ownerName;
+    private final Map<UUID, String> members = new LinkedHashMap<>();
+    private HomePoint home;
+
+    public Island(UUID id, long index, UUID owner, String ownerName, HomePoint home, long createdAt) {
+        this.id = Objects.requireNonNull(id, "id");
+        if (index < 1) {
+            throw new IllegalArgumentException("o índice 0 é reservado ao spawn do mundo: " + index);
+        }
+        this.index = index;
+        this.cell = SpiralGrid.position(index);
+        this.owner = Objects.requireNonNull(owner, "owner");
+        this.ownerName = Objects.requireNonNull(ownerName, "ownerName");
+        this.home = Objects.requireNonNull(home, "home");
+        this.createdAt = createdAt;
+    }
+
+    public UUID id() {
+        return id;
+    }
+
+    /** Position on the spiral; also fixes {@link #cell()}. */
+    public long index() {
+        return index;
+    }
+
+    public GridPosition cell() {
+        return cell;
+    }
+
+    public long createdAt() {
+        return createdAt;
+    }
+
+    public UUID owner() {
+        return owner;
+    }
+
+    public String ownerName() {
+        return ownerName;
+    }
+
+    /** Members besides the owner, in the order they joined, with their last known names. */
+    public Map<UUID, String> members() {
+        return Collections.unmodifiableMap(members);
+    }
+
+    public HomePoint home() {
+        return home;
+    }
+
+    public boolean isOwner(UUID player) {
+        return owner.equals(player);
+    }
+
+    /** Owner or member. */
+    public boolean isTeam(UUID player) {
+        return owner.equals(player) || members.containsKey(player);
+    }
+
+    /** Owner included. */
+    public int teamSize() {
+        return 1 + members.size();
+    }
+
+    /** The member whose last known name is {@code name}, ignoring case. */
+    public UUID memberByName(String name) {
+        for (Map.Entry<UUID, String> e : members.entrySet()) {
+            if (e.getValue().equalsIgnoreCase(name)) {
+                return e.getKey();
+            }
+        }
+        return null;
+    }
+
+    /** The name we last saw for a team player. */
+    public String nameOf(UUID player) {
+        return owner.equals(player) ? ownerName : members.get(player);
+    }
+
+    void putMember(UUID player, String name) {
+        if (owner.equals(player)) {
+            throw new IllegalArgumentException("o dono não pode ser membro da própria ilha");
+        }
+        members.put(player, name);
+    }
+
+    boolean dropMember(UUID player) {
+        return members.remove(player) != null;
+    }
+
+    /** Keeps the names fresh when a team player logs in under a new name. */
+    public boolean rename(UUID player, String name) {
+        if (owner.equals(player)) {
+            if (ownerName.equals(name)) {
+                return false;
+            }
+            ownerName = name;
+            return true;
+        }
+        if (members.containsKey(player) && !name.equals(members.get(player))) {
+            members.put(player, name);
+            return true;
+        }
+        return false;
+    }
+
+    public void setHome(HomePoint home) {
+        this.home = Objects.requireNonNull(home, "home");
+    }
+}

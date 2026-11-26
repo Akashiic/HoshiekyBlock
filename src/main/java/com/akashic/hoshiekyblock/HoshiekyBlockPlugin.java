@@ -1,0 +1,296 @@
+package com.akashic.hoshiekyblock;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Level;
+
+import org.bukkit.block.Biome;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabExecutor;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import com.akashic.hoshiekyblock.blueprint.BlueprintLoader;
+import com.akashic.hoshiekyblock.blueprint.ResolvedBlueprint;
+import com.akashic.hoshiekyblock.command.AdminCommand;
+import com.akashic.hoshiekyblock.command.IslandCommand;
+import com.akashic.hoshiekyblock.config.Messages;
+import com.akashic.hoshiekyblock.config.Settings;
+import com.akashic.hoshiekyblock.fx.Effects;
+import com.akashic.hoshiekyblock.fx.Hud;
+import com.akashic.hoshiekyblock.fx.Particles;
+import com.akashic.hoshiekyblock.fx.Sounds;
+import com.akashic.hoshiekyblock.grid.GridLock;
+import com.akashic.hoshiekyblock.grid.IslandGrid;
+import com.akashic.hoshiekyblock.invite.InviteManager;
+import com.akashic.hoshiekyblock.island.Island;
+import com.akashic.hoshiekyblock.island.IslandRegistry;
+import com.akashic.hoshiekyblock.island.IslandService;
+import com.akashic.hoshiekyblock.island.IslandStorage;
+import com.akashic.hoshiekyblock.listener.PlayerListener;
+import com.akashic.hoshiekyblock.listener.ProtectionListener;
+import com.akashic.hoshiekyblock.teleport.TeleportService;
+import com.akashic.hoshiekyblock.world.IslandWorld;
+import com.akashic.hoshiekyblock.world.VoidGenerator;
+
+/**
+ * HoshiekyBlock: SkyBlock for Crucible 1.7.10. Wires the pieces together and owns what {@code /hoshiekyblock
+ * recarregar} can swap (settings, messages, model, effects); the world and the grid stay fixed while the server runs.
+ */
+public final class HoshiekyBlockPlugin extends JavaPlugin {
+
+    /** The generator id for Multiverse ({@code -g HoshiekyBlock}) and {@code bukkit.yml}. */
+    public static final String GENERATOR_ID = "HoshiekyBlock";
+
+    private Settings settings;
+    private Messages messages;
+    private ResolvedBlueprint blueprint;
+    private Hud hud;
+    private Effects effects;
+    private IslandGrid grid;
+    private IslandWorld islandWorld;
+    private IslandRegistry registry;
+    private IslandStorage storage;
+    private TeleportService teleports;
+    private InviteManager invites;
+    private IslandService islands;
+
+    @Override
+    public void onEnable() {
+        try {
+            start();
+        } catch (Exception | LinkageError e) {
+            getLogger().log(Level.SEVERE, "O HoshiekyBlock não pôde iniciar: " + e.getMessage()
+                + " (o plugin foi desligado; as ilhas gravadas não foram tocadas)", e);
+            if (storage != null) {
+                storage.close();
+                storage = null;
+            }
+            getServer().getPluginManager().disablePlugin(this);
+        }
+    }
+
+    private void start() throws IOException {
+        saveDefault("config.yml");
+        saveDefault("mensagens.yml");
+        saveDefault("modelos/padrao.yml");
+
+        List<String> problems = new ArrayList<>();
+        settings = readSettings(problems);
+        messages = readMessages(problems);
+
+        Path data = getDataFolder().toPath();
+        registry = new IslandRegistry();
+        storage = new IslandStorage(data.resolve("dados").resolve("ilhas"), getLogger());
+        for (Island island : storage.loadAll()) {
+            try {
+                registry.add(island);
+            } catch (IllegalStateException e) {
+                getLogger().severe("Ilha " + island.id() + " de " + island.ownerName() + " ignorada: "
+                    + e.getMessage());
+            }
+        }
+
+        IslandGrid configured = new IslandGrid(settings.islandSpacing(), settings.protectionRadius(),
+            settings.islandHeight());
+        GridLock.Result lock = GridLock.resolve(data.resolve("dados").resolve("grade.yml"), configured,
+            registry.size() > 0);
+        grid = lock.grid();
+        problems.addAll(lock.warnings());
+
+        islandWorld = new IslandWorld(this, settings.worldName(), settings.biome(), grid.height());
+        islandWorld.load(grid.height());
+
+        blueprint = BlueprintLoader.load(data.resolve("modelos"), settings.blueprint(), grid.radius(),
+            grid.height(), islandWorld.world().getMaxHeight(), getLogger());
+
+        buildEffects();
+        teleports = new TeleportService(this);
+        invites = new InviteManager(this);
+        islands = new IslandService(this);
+
+        register("ilha", new IslandCommand(this));
+        register("hoshiekyblock", new AdminCommand(this));
+        ProtectionListener protection = new ProtectionListener(this);
+        getServer().getPluginManager().registerEvents(protection, this);
+        getServer().getPluginManager().registerEvents(new PlayerListener(this, protection), this);
+
+        // Multiverse enables after this plugin (loadbefore); register the world once every plugin is up.
+        if (settings.registerInMultiverse()) {
+            getServer().getScheduler().runTask(this, () -> islandWorld.registerInMultiverse(GENERATOR_ID));
+        }
+
+        for (String problem : problems) {
+            getLogger().warning(problem);
+        }
+        getLogger().info("Ativo: " + registry.size() + " ilha(s) no mundo '" + islandWorld.name() + "' (distância "
+            + grid.spacing() + ", raio " + grid.radius() + ", altura " + grid.height() + "); partículas: "
+            + effects.particles().engineName() + "; HUD: " + (hud.nativeHud() ? "NecroTempus" : "chat")
+            + "; Java " + Runtime.version().feature() + ".");
+    }
+
+    @Override
+    public void onDisable() {
+        if (islands != null) {
+            islands.shutdown();
+        }
+        if (teleports != null) {
+            teleports.shutdown();
+        }
+        if (invites != null) {
+            invites.clear();
+        }
+        if (storage != null) {
+            storage.close();
+        }
+    }
+
+    /**
+     * Reloads settings, messages, model and effects. World, grid and storage keep running; settings that only take
+     * effect on restart are reported.
+     */
+    public List<String> reload() {
+        List<String> problems = new ArrayList<>();
+        reloadConfig();
+        Settings fresh = readSettings(problems);
+        if (!fresh.worldName().equals(settings.worldName()) || fresh.islandSpacing() != grid.spacing()
+            || fresh.islandHeight() != grid.height() || fresh.protectionRadius() != grid.radius()) {
+            problems.add("mundo.nome e a grade (ilhas.distancia, raio-protecao, altura) só mudam ao reiniciar.");
+        }
+        settings = fresh;
+        messages = readMessages(problems);
+        blueprint = BlueprintLoader.load(getDataFolder().toPath().resolve("modelos"), settings.blueprint(),
+            grid.radius(), grid.height(), islandWorld.world().getMaxHeight(), getLogger());
+        buildEffects();
+        for (String problem : problems) {
+            getLogger().warning(problem);
+        }
+        return problems;
+    }
+
+    @Override
+    public ChunkGenerator getDefaultWorldGenerator(String worldName, String id) {
+        if (islandWorld != null) {
+            return islandWorld.generator();
+        }
+        // Asked before onEnable (a world listed in bukkit.yml): a plain void with the default height.
+        return new VoidGenerator(Biome.PLAINS, 100);
+    }
+
+    private void buildEffects() {
+        Settings.Effects fx = settings.effects();
+        hud = new Hud(getLogger(), fx, necroTempusPresent());
+        effects = new Effects(this, new Particles(getLogger(), fx.particles(), fx.kunftig()), new Sounds(fx.sounds()));
+    }
+
+    /**
+     * Whether the NecroTempus mod is on the server. It registers its Bukkit side only after the plugins enable, so
+     * its API classes are checked instead of the plugin list.
+     */
+    private static boolean necroTempusPresent() {
+        try {
+            Class.forName("io.github.cruciblemc.necrotempus.api.title.TitleManager", false,
+                HoshiekyBlockPlugin.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
+    private Settings readSettings(List<String> problems) {
+        Settings read = Settings.read(getConfig());
+        problems.addAll(read.warnings());
+        return read;
+    }
+
+    private Messages readMessages(List<String> problems) {
+        YamlConfiguration defaults = new YamlConfiguration();
+        try (InputStream in = getResource("mensagens.yml")) {
+            if (in == null) {
+                throw new IllegalStateException("mensagens.yml ausente do jar");
+            }
+            defaults.loadFromString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        } catch (IOException | InvalidConfigurationException e) {
+            throw new IllegalStateException("mensagens.yml do jar ilegível", e);
+        }
+        YamlConfiguration file = new YamlConfiguration();
+        Path path = getDataFolder().toPath().resolve("mensagens.yml");
+        try {
+            file.loadFromString(Files.readString(path, StandardCharsets.UTF_8));
+        } catch (IOException | InvalidConfigurationException e) {
+            problems.add("mensagens.yml ilegível (" + e.getMessage() + "); usando as mensagens padrão.");
+            file = defaults;
+        }
+        return new Messages(file, defaults, getLogger());
+    }
+
+    private void saveDefault(String resource) {
+        if (!getDataFolder().toPath().resolve(resource).toFile().exists()) {
+            saveResource(resource, false);
+        }
+    }
+
+    private void register(String name, TabExecutor executor) {
+        PluginCommand command = getCommand(name);
+        if (command == null) {
+            throw new IllegalStateException("o comando /" + name + " não está no plugin.yml");
+        }
+        command.setExecutor(executor);
+        command.setTabCompleter(executor);
+    }
+
+    public Settings settings() {
+        return settings;
+    }
+
+    public Messages messages() {
+        return messages;
+    }
+
+    public ResolvedBlueprint blueprint() {
+        return blueprint;
+    }
+
+    public Hud hud() {
+        return hud;
+    }
+
+    public Effects effects() {
+        return effects;
+    }
+
+    public IslandGrid grid() {
+        return grid;
+    }
+
+    public IslandWorld islandWorld() {
+        return islandWorld;
+    }
+
+    public IslandRegistry registry() {
+        return registry;
+    }
+
+    public IslandStorage storage() {
+        return storage;
+    }
+
+    public TeleportService teleports() {
+        return teleports;
+    }
+
+    public InviteManager invites() {
+        return invites;
+    }
+
+    public IslandService islands() {
+        return islands;
+    }
+}

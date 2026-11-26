@@ -1,0 +1,166 @@
+package com.akashic.hoshiekyblock.command;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.Player;
+
+import com.akashic.hoshiekyblock.HoshiekyBlockPlugin;
+import com.akashic.hoshiekyblock.config.Messages;
+import com.akashic.hoshiekyblock.grid.IslandGrid;
+import com.akashic.hoshiekyblock.island.Island;
+import com.akashic.hoshiekyblock.island.IslandService;
+
+/** {@code /hoshiekyblock}: staff tools (reload, island info, visit an island). */
+public final class AdminCommand implements TabExecutor {
+
+    public static final String PERMISSION = "hoshiekyblock.admin";
+    private static final List<String> SUBS = List.of("recarregar", "info", "ir", "status");
+
+    private final HoshiekyBlockPlugin plugin;
+
+    public AdminCommand(HoshiekyBlockPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        Messages msg = plugin.messages();
+        if (!sender.hasPermission(PERMISSION)) {
+            msg.chat(sender, "geral.sem-permissao");
+            return true;
+        }
+        String sub = args.length == 0 ? "status" : args[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "recarregar", "reload" -> {
+                List<String> problems = plugin.reload();
+                msg.chat(sender, "admin.recarregado");
+                for (String problem : problems) {
+                    sender.sendMessage(msg.prefix() + "§e" + problem);
+                }
+            }
+            case "info" -> {
+                if (args.length < 2) {
+                    msg.chat(sender, "geral.uso", "uso", "/" + label + " info <jogador>");
+                    return true;
+                }
+                Island island = islandOf(args[1]);
+                if (island == null) {
+                    msg.chat(sender, "admin.sem-ilha", "jogador", args[1]);
+                    return true;
+                }
+                info(sender, island);
+            }
+            case "ir", "tp" -> {
+                if (!(sender instanceof Player player)) {
+                    msg.chat(sender, "geral.so-jogadores");
+                    return true;
+                }
+                if (args.length < 2) {
+                    msg.chat(sender, "geral.uso", "uso", "/" + label + " ir <jogador>");
+                    return true;
+                }
+                Island island = islandOf(args[1]);
+                if (island == null) {
+                    msg.chat(sender, "admin.sem-ilha", "jogador", args[1]);
+                    return true;
+                }
+                if (plugin.teleports().teleportNow(player, plugin.islands().safeHome(island))) {
+                    plugin.effects().teleportArrived(player);
+                    msg.chat(sender, "admin.teleportado", "dono", island.ownerName());
+                } else {
+                    msg.chat(sender, "teleporte.bloqueado");
+                }
+            }
+            case "status" -> {
+                for (String line : msg.lines("admin.status",
+                    "versao", plugin.getDescription().getVersion(),
+                    "ilhas", String.valueOf(plugin.registry().size()),
+                    "mundo", plugin.islandWorld().name(),
+                    "modelo", plugin.blueprint().source().name(),
+                    "particulas", plugin.effects().particles().engineName(),
+                    "hud", plugin.hud().nativeHud() ? "NecroTempus" : "chat",
+                    "distancia", String.valueOf(plugin.grid().spacing()),
+                    "raio", String.valueOf(plugin.grid().radius()),
+                    "altura", String.valueOf(plugin.grid().height()))) {
+                    sender.sendMessage(line);
+                }
+            }
+            default -> msg.chat(sender, "geral.uso", "uso", "/" + label + " <recarregar|info|ir|status>");
+        }
+        return true;
+    }
+
+    private void info(CommandSender sender, Island island) {
+        Messages msg = plugin.messages();
+        IslandGrid grid = plugin.grid();
+        StringBuilder members = new StringBuilder();
+        for (Map.Entry<UUID, String> member : island.members().entrySet()) {
+            if (!members.isEmpty()) {
+                members.append("§7, ");
+            }
+            members.append(Bukkit.getPlayer(member.getKey()) != null ? "§a" : "§f").append(member.getValue());
+        }
+        String created = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.of("pt", "BR"))
+            .format(new Date(island.createdAt()));
+        for (String line : msg.lines("admin.info",
+            "dono", island.ownerName(),
+            "indice", String.valueOf(island.index()),
+            "x", String.valueOf(grid.centerX(island.cell())),
+            "y", String.valueOf(grid.height()),
+            "z", String.valueOf(grid.centerZ(island.cell())),
+            "membros", members.isEmpty() ? msg.text("admin.nenhum-membro") : members.toString(),
+            "criada", created,
+            "id", island.id().toString())) {
+            sender.sendMessage(line);
+        }
+    }
+
+    @SuppressWarnings("deprecation") // Offline lookup by name: staff type names, not UUIDs.
+    private Island islandOf(String name) {
+        Player online = IslandService.onlineExact(name);
+        if (online != null) {
+            return plugin.registry().ofPlayer(online.getUniqueId());
+        }
+        for (Island island : plugin.registry().all()) {
+            if (island.ownerName().equalsIgnoreCase(name) || island.memberByName(name) != null) {
+                return island;
+            }
+        }
+        OfflinePlayer offline = Bukkit.getOfflinePlayer(name);
+        return offline == null ? null : plugin.registry().ofPlayer(offline.getUniqueId());
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        List<String> out = new ArrayList<>();
+        if (!sender.hasPermission(PERMISSION)) {
+            return out;
+        }
+        if (args.length == 1) {
+            for (String sub : SUBS) {
+                if (sub.startsWith(args[0].toLowerCase(Locale.ROOT))) {
+                    out.add(sub);
+                }
+            }
+        } else if (args.length == 2 && (args[0].equalsIgnoreCase("info") || args[0].equalsIgnoreCase("ir"))) {
+            String prefix = args[1].toLowerCase(Locale.ROOT);
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                if (online.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                    out.add(online.getName());
+                }
+            }
+        }
+        return out;
+    }
+}

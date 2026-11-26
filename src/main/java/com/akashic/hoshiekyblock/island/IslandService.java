@@ -1,0 +1,511 @@
+package com.akashic.hoshiekyblock.island;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+
+import com.akashic.hoshiekyblock.HoshiekyBlockPlugin;
+import com.akashic.hoshiekyblock.blueprint.Blueprint;
+import com.akashic.hoshiekyblock.blueprint.ResolvedBlueprint;
+import com.akashic.hoshiekyblock.config.Messages;
+import com.akashic.hoshiekyblock.grid.GridPosition;
+import com.akashic.hoshiekyblock.grid.IslandGrid;
+import com.akashic.hoshiekyblock.grid.SpiralGrid;
+import com.akashic.hoshiekyblock.invite.Invite;
+import com.akashic.hoshiekyblock.teleport.SafeLocations;
+import com.akashic.hoshiekyblock.teleport.TeleportService;
+import com.akashic.hoshiekyblock.text.Components;
+
+/**
+ * What players do with islands: create, go home, invite, accept, refuse, remove, leave, move the home point. Each
+ * action checks its rules, changes the registry, saves, and tells everyone involved (chat, title, action bar,
+ * effects).
+ */
+public final class IslandService {
+
+    /** How long "/ilha sair" waits for the confirmation. */
+    static final long LEAVE_CONFIRM_MILLIS = 10_000;
+
+    private final HoshiekyBlockPlugin plugin;
+    private final Map<UUID, CreationSequence> creating = new HashMap<>();
+    private final Map<UUID, Long> leaveConfirm = new HashMap<>();
+    /** Owners whose island was finished while they were dead: they respawn on it. */
+    private final Set<UUID> arriveOnRespawn = new HashSet<>();
+    private boolean shuttingDown;
+
+    public IslandService(HoshiekyBlockPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    private Messages msg() {
+        return plugin.messages();
+    }
+
+    private IslandRegistry registry() {
+        return plugin.registry();
+    }
+
+    public boolean isCreating(UUID player) {
+        return creating.containsKey(player);
+    }
+
+    // ---------------------------------------------------------------- criar
+
+    public void create(Player player) {
+        UUID id = player.getUniqueId();
+        Island current = registry().ofPlayer(id);
+        if (current != null) {
+            msg().chat(player, current.isOwner(id) ? "criar.ja-tem" : "criar.ja-membro", "dono",
+                current.ownerName());
+            plugin.effects().error(player);
+            return;
+        }
+        World world = plugin.islandWorld().world();
+        IslandGrid grid = plugin.grid();
+        ResolvedBlueprint blueprint = plugin.blueprint();
+
+        long index = registry().nextIndex();
+        GridPosition cell = SpiralGrid.position(index);
+        int cx = grid.centerX(cell);
+        int cz = grid.centerZ(cell);
+        int y = grid.height();
+        Blueprint source = blueprint.source();
+        HomePoint home = source.home()
+            .map(h -> new HomePoint(cx + h.dx() + 0.5, y + h.dy(), cz + h.dz() + 0.5, source.homeYaw(), 0f))
+            .orElse(new HomePoint(cx + 0.5, y + 1, cz + 0.5, source.homeYaw(), 0f));
+        Island island = new Island(UUID.randomUUID(), index, id, player.getName(), home, System.currentTimeMillis());
+        registry().add(island);
+        plugin.getLogger().info(player.getName() + " criou a ilha #" + index + " em (" + cx + ", " + y + ", " + cz
+            + ").");
+
+        msg().chat(player, "criar.iniciando");
+        plugin.hud().title(player, msg().text("criar.titulo"), msg().text("criar.subtitulo"), 10, 60, 10);
+        plugin.effects().creationStarted(player);
+
+        CreationSequence sequence = new CreationSequence(plugin, island, player, blueprint, world, cx, y, cz,
+            plugin.settings().creationTicks(), () -> created(id));
+        creating.put(id, sequence);
+        sequence.runTaskTimer(plugin, 10, 1);
+    }
+
+    /** The island is built and saved: bring its owner over with a fade to black. */
+    private void created(UUID ownerId) {
+        CreationSequence sequence = creating.remove(ownerId);
+        if (sequence == null || shuttingDown) {
+            return;
+        }
+        Island island = sequence.island();
+        Player player = Bukkit.getPlayer(ownerId);
+        if (player == null || player.isDead()) {
+            plugin.getServer().getScheduler().runTaskLater(plugin, sequence.bar()::close, 40);
+            if (player != null) {
+                arriveOnRespawn.add(ownerId);
+                msg().chat(player, "criar.pronta-renascer");
+            }
+            return;
+        }
+        player.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 40, 0, true), true);
+        plugin.effects().sounds().play(player, Sound.PORTAL_TRIGGER, 0.4f, 1.8f);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (!player.isOnline()) {
+                sequence.bar().close();
+                return;
+            }
+            boolean moved = plugin.teleports().teleportNow(player, safeHome(island));
+            player.removePotionEffect(PotionEffectType.BLINDNESS);
+            if (!moved) {
+                sequence.bar().close();
+                if (player.isDead()) {
+                    arriveOnRespawn.add(ownerId);
+                    msg().chat(player, "criar.pronta-renascer");
+                } else {
+                    msg().chat(player, "teleporte.bloqueado");
+                }
+                return;
+            }
+            plugin.effects().islandBorn(player, sequence.origin());
+            plugin.hud().title(player, msg().text("criar.titulo-pronta"),
+                msg().text("criar.subtitulo-pronta", "jogador", player.getName()), 5, 70, 20);
+            for (String line : msg().lines("criar.pronta", "jogador", player.getName())) {
+                player.sendMessage(line);
+            }
+            player.spigot().sendMessage(Components.button(msg().text("criar.botao-ajuda"),
+                msg().text("criar.dica-ajuda"), "/ilha ajuda", true));
+            plugin.getServer().getScheduler().runTaskLater(plugin, sequence.bar()::close, 60);
+        }, 14);
+    }
+
+    // ---------------------------------------------------------------- casa
+
+    public void home(Player player) {
+        Island island = requireIsland(player);
+        if (island == null) {
+            return;
+        }
+        if (creating.containsKey(island.owner())) {
+            msg().chat(player, "casa.criando");
+            return;
+        }
+        boolean instant = plugin.settings().warmupSeconds() <= 0
+            || player.hasPermission(TeleportService.BYPASS_PERMISSION);
+        if (!instant) {
+            msg().chat(player, "casa.teleportando", "segundos", String.valueOf(plugin.settings().warmupSeconds()));
+        }
+        plugin.teleports().teleport(player, () -> {
+            Island now = registry().ofPlayer(player.getUniqueId());
+            return now == null ? null : safeHome(now);
+        }, () -> {
+            Island now = registry().ofPlayer(player.getUniqueId());
+            if (now != null) {
+                plugin.hud().actionBar(player, now.isOwner(player.getUniqueId())
+                    ? msg().text("casa.chegou-dono")
+                    : msg().text("casa.chegou-membro", "dono", now.ownerName()), false);
+            }
+        });
+    }
+
+    /** The island's home, or the nearest safe spot, or an emergency block when the island has been dug away. */
+    public Location safeHome(Island island) {
+        World world = plugin.islandWorld().world();
+        Location safe = SafeLocations.find(world, island, plugin.grid());
+        if (safe != null) {
+            return safe;
+        }
+        plugin.getLogger().warning("A ilha #" + island.index() + " de " + island.ownerName()
+            + " não tem onde pisar; colocando um bloco de emergência no centro.");
+        return SafeLocations.emergencyPlatform(world, island, plugin.grid());
+    }
+
+    // ---------------------------------------------------------------- definircasa
+
+    public void setHome(Player player) {
+        Island island = requireIsland(player);
+        if (island == null) {
+            return;
+        }
+        if (!island.isOwner(player.getUniqueId())) {
+            msg().chat(player, "casa.definir-so-dono");
+            plugin.effects().error(player);
+            return;
+        }
+        Location here = player.getLocation();
+        if (here.getWorld() != plugin.islandWorld().world()
+            || registry().at(plugin.grid(), here.getBlockX(), here.getBlockZ()) != island) {
+            msg().chat(player, "casa.fora-da-ilha");
+            plugin.effects().error(player);
+            return;
+        }
+        if (!SafeLocations.isSafe(here)) {
+            msg().chat(player, "casa.local-inseguro");
+            plugin.effects().error(player);
+            return;
+        }
+        island.setHome(HomePoint.of(here));
+        plugin.storage().save(island);
+        msg().chat(player, "casa.definida");
+        plugin.effects().homeSet(player);
+    }
+
+    // ---------------------------------------------------------------- adicionar (convite)
+
+    public void invite(Player player, String targetName) {
+        Island island = requireIsland(player);
+        if (island == null) {
+            return;
+        }
+        if (!island.isOwner(player.getUniqueId())) {
+            msg().chat(player, "convite.so-dono", "dono", island.ownerName());
+            plugin.effects().error(player);
+            return;
+        }
+        Player target = onlineExact(targetName);
+        if (target == null) {
+            msg().chat(player, "geral.jogador-offline", "jogador", targetName);
+            plugin.effects().error(player);
+            return;
+        }
+        if (target.equals(player)) {
+            msg().chat(player, "convite.voce-mesmo");
+            plugin.effects().error(player);
+            return;
+        }
+        Island theirs = registry().ofPlayer(target.getUniqueId());
+        if (theirs != null) {
+            msg().chat(player, theirs == island ? "convite.ja-membro" : "convite.tem-ilha", "jogador",
+                target.getName());
+            plugin.effects().error(player);
+            return;
+        }
+        Invite pending = plugin.invites().get(target.getUniqueId());
+        if (pending != null && pending.islandId().equals(island.id())) {
+            msg().chat(player, "convite.ja-convidado", "jogador", target.getName());
+            return;
+        }
+        int limit = plugin.settings().memberLimit();
+        if (island.members().size() + plugin.invites().pendingFor(island.id()) >= limit) {
+            msg().chat(player, "convite.equipe-cheia", "limite", String.valueOf(limit));
+            plugin.effects().error(player);
+            return;
+        }
+
+        int seconds = plugin.settings().inviteSeconds();
+        Invite invite = new Invite(island.id(), player.getUniqueId(), player.getName(), target.getUniqueId(),
+            target.getName(), System.currentTimeMillis() + seconds * 1000L);
+        plugin.invites().put(invite, this::expired);
+
+        msg().chat(player, "convite.enviado", "jogador", target.getName(), "segundos", String.valueOf(seconds));
+        plugin.effects().success(player);
+
+        for (String line : msg().lines("convite.recebido", "dono", player.getName(), "segundos",
+            String.valueOf(seconds))) {
+            target.sendMessage(line);
+        }
+        target.spigot().sendMessage(Components.join(
+            Components.legacy("   "),
+            Components.button(msg().text("convite.botao-aceitar"), msg().text("convite.dica-aceitar", "dono",
+                player.getName()), "/ilha aceitar", true),
+            Components.legacy("   "),
+            Components.button(msg().text("convite.botao-recusar"), msg().text("convite.dica-recusar"),
+                "/ilha recusar", true)));
+        plugin.hud().title(target, msg().text("convite.titulo"), msg().text("convite.subtitulo", "dono",
+            player.getName()), 10, 50, 15);
+        plugin.effects().inviteReceived(target);
+    }
+
+    private void expired(Invite invite) {
+        Player inviter = Bukkit.getPlayer(invite.inviter());
+        if (inviter != null) {
+            msg().chat(inviter, "convite.expirou-dono", "jogador", invite.targetName());
+        }
+        Player target = Bukkit.getPlayer(invite.target());
+        if (target != null) {
+            msg().chat(target, "convite.expirou", "dono", invite.inviterName());
+        }
+    }
+
+    public void accept(Player player) {
+        UUID id = player.getUniqueId();
+        Invite invite = plugin.invites().get(id);
+        Island island = invite == null ? null : registry().byId(invite.islandId());
+        if (island == null) {
+            plugin.invites().remove(id);
+            msg().chat(player, "convite.nenhum");
+            plugin.effects().error(player);
+            return;
+        }
+        plugin.invites().remove(id);
+        if (registry().ofPlayer(id) != null) {
+            msg().chat(player, "convite.voce-tem-ilha");
+            plugin.effects().error(player);
+            return;
+        }
+        if (island.members().size() >= plugin.settings().memberLimit()) {
+            msg().chat(player, "convite.equipe-cheia-aceitar", "dono", island.ownerName());
+            plugin.effects().error(player);
+            return;
+        }
+        registry().addMember(island, id, player.getName());
+        plugin.storage().save(island);
+
+        msg().chat(player, "convite.aceito", "dono", island.ownerName());
+        player.spigot().sendMessage(Components.join(Components.legacy("   "),
+            Components.button(msg().text("convite.botao-ir"), msg().text("convite.dica-ir"), "/ilha casa", true)));
+        plugin.hud().title(player, msg().text("convite.titulo-bem-vindo"), msg().text("convite.subtitulo-bem-vindo",
+            "dono", island.ownerName()), 10, 60, 20);
+        plugin.effects().memberJoined(player);
+        notifyTeam(island, id, "equipe.entrou", "jogador", player.getName());
+    }
+
+    public void deny(Player player) {
+        Invite invite = plugin.invites().remove(player.getUniqueId());
+        if (invite == null) {
+            msg().chat(player, "convite.nenhum");
+            return;
+        }
+        msg().chat(player, "convite.recusado-voce", "dono", invite.inviterName());
+        Player inviter = Bukkit.getPlayer(invite.inviter());
+        if (inviter != null) {
+            msg().chat(inviter, "convite.recusado-dono", "jogador", player.getName());
+            plugin.effects().error(inviter);
+        }
+    }
+
+    // ---------------------------------------------------------------- remover
+
+    public void remove(Player player, String name) {
+        Island island = requireIsland(player);
+        if (island == null) {
+            return;
+        }
+        if (!island.isOwner(player.getUniqueId())) {
+            msg().chat(player, "remover.so-dono", "dono", island.ownerName());
+            plugin.effects().error(player);
+            return;
+        }
+        if (name.equalsIgnoreCase(player.getName())) {
+            msg().chat(player, "remover.voce-mesmo");
+            plugin.effects().error(player);
+            return;
+        }
+        UUID member = island.memberByName(name);
+        if (member == null) {
+            Player online = onlineExact(name);
+            if (online != null && island.members().containsKey(online.getUniqueId())) {
+                member = online.getUniqueId();
+            }
+        }
+        if (member == null) {
+            msg().chat(player, "remover.nao-membro", "jogador", name);
+            plugin.effects().error(player);
+            return;
+        }
+        String memberName = island.nameOf(member);
+        registry().removeMember(island, member);
+        plugin.storage().save(island);
+
+        msg().chat(player, "remover.removido", "jogador", memberName);
+        plugin.effects().success(player);
+        Player removed = Bukkit.getPlayer(member);
+        if (removed != null) {
+            msg().chat(removed, "remover.voce-foi-removido", "dono", island.ownerName());
+            plugin.hud().title(removed, msg().text("remover.titulo"), msg().text("remover.subtitulo", "dono",
+                island.ownerName()), 10, 50, 15);
+            plugin.effects().farewell(removed);
+            leaveIslandArea(removed, island);
+        }
+        notifyTeam(island, player.getUniqueId(), "equipe.removido", "jogador", memberName);
+    }
+
+    // ---------------------------------------------------------------- sair
+
+    public void leave(Player player) {
+        Island island = requireIsland(player);
+        if (island == null) {
+            return;
+        }
+        UUID id = player.getUniqueId();
+        if (island.isOwner(id)) {
+            msg().chat(player, "sair.dono");
+            plugin.effects().error(player);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Long until = leaveConfirm.get(id);
+        if (until == null || now > until) {
+            leaveConfirm.put(id, now + LEAVE_CONFIRM_MILLIS);
+            msg().chat(player, "sair.confirmar", "dono", island.ownerName());
+            player.spigot().sendMessage(Components.join(Components.legacy("   "),
+                Components.button(msg().text("sair.botao-confirmar"), msg().text("sair.dica-confirmar"),
+                    "/ilha sair", true)));
+            return;
+        }
+        leaveConfirm.remove(id);
+        registry().removeMember(island, id);
+        plugin.storage().save(island);
+        msg().chat(player, "sair.saiu", "dono", island.ownerName());
+        plugin.effects().farewell(player);
+        leaveIslandArea(player, island);
+        notifyTeam(island, id, "equipe.saiu", "jogador", player.getName());
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    /** The player's island, or {@code null} after telling them they have none. */
+    private Island requireIsland(Player player) {
+        Island island = registry().ofPlayer(player.getUniqueId());
+        if (island == null) {
+            msg().chat(player, "geral.sem-ilha");
+            player.spigot().sendMessage(Components.join(Components.legacy("   "),
+                Components.button(msg().text("geral.botao-criar"), msg().text("geral.dica-criar"), "/ilha criar",
+                    true)));
+            plugin.effects().error(player);
+        }
+        return island;
+    }
+
+    /** A player who no longer belongs to the island, standing on it, goes to the spawn. */
+    private void leaveIslandArea(Player player, Island island) {
+        plugin.teleports().cancel(player, null);
+        Location at = player.getLocation();
+        if (at.getWorld() == plugin.islandWorld().world()
+            && registry().at(plugin.grid(), at.getBlockX(), at.getBlockZ()) == island) {
+            sendToSpawn(player);
+        }
+    }
+
+    public void sendToSpawn(Player player) {
+        World world = null;
+        String name = plugin.settings().spawnWorld();
+        if (!name.isEmpty()) {
+            world = Bukkit.getWorld(name);
+        }
+        if (world == null) {
+            world = Bukkit.getWorlds().get(0);
+        }
+        Location spawn = world.getSpawnLocation().add(0.5, 0, 0.5);
+        if (!plugin.teleports().teleportNow(player, spawn) && !player.isDead()) {
+            plugin.getLogger().warning("Não foi possível levar " + player.getName() + " ao spawn (teleporte "
+                + "cancelado por outro plugin).");
+        }
+    }
+
+    private void notifyTeam(Island island, UUID except, String key, String... pairs) {
+        for (UUID member : teamOf(island)) {
+            if (member.equals(except)) {
+                continue;
+            }
+            Player online = Bukkit.getPlayer(member);
+            if (online != null) {
+                msg().chat(online, key, pairs);
+                plugin.effects().teamChime(online);
+            }
+        }
+    }
+
+    private static List<UUID> teamOf(Island island) {
+        ArrayList<UUID> team = new ArrayList<>(island.teamSize());
+        team.add(island.owner());
+        team.addAll(island.members().keySet());
+        return team;
+    }
+
+    /** The online player with exactly this name (any case). */
+    public static Player onlineExact(String name) {
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (online.getName().equalsIgnoreCase(name)) {
+                return online;
+            }
+        }
+        return null;
+    }
+
+    public void quit(UUID player) {
+        leaveConfirm.remove(player);
+    }
+
+    /** Whether the player should respawn on their new island (it was finished while they were dead). Clears it. */
+    public boolean takeArrivalOnRespawn(UUID player) {
+        return arriveOnRespawn.remove(player);
+    }
+
+    /** Completes every island still being built (the plugin is stopping). */
+    public void shutdown() {
+        shuttingDown = true;
+        for (CreationSequence sequence : List.copyOf(creating.values())) {
+            sequence.finishNow();
+        }
+        creating.clear();
+    }
+}

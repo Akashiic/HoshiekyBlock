@@ -1,0 +1,39 @@
+# HoshiekyBlock: context for whoever works in this repository
+
+SkyBlock Bukkit plugin for the production **Crucible 1.7.10** server (Java 21), Portuguese-facing. Scope is kept
+small on purpose (the owner asked for few commands and a lot of polish): a void world, `/ilha criar | casa |
+adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's buttons), protection, and effects
+(title, boss bar, action bar, particles, sound) on every action.
+
+## Facts that are not obvious from the code
+
+* **Bukkit API**: compiled against `libs/crucible-api-*.jar`, extracted from the production `server.jar`
+  (`scripts/extract-crucible-api.sh`). Crucible backports `Player#sendTitle`, `Bukkit.createBossBar`,
+  `Player#spawnParticle(Particle, ...)` and `spigot().sendMessage(ChatMessageType.ACTION_BAR, ...)`; the **NecroTempus**
+  mod draws them on the client. NecroTempus registers its Bukkit side after plugins enable, so it is detected by its
+  API classes, not the plugin list (`HoshiekyBlockPlugin#necroTempusPresent`).
+* **Kunftig** (`libs/kunftig-api-*.jar`) is built at the commit of the production mod (8349814, API 13) with
+  `scripts/build-kunftig-api.sh`, so nothing newer is called. It is optional: `fx/Particles` checks the class
+  exists before touching `KunftigParticleEngine`, and falls back to Crucible particles (colored dust uses the 1.7.10
+  count-0 trick).
+* **Java 21 bytecode is fine on production** (Expeditions already ships it). `-Xlint:all -Werror`: deprecated 1.7.10
+  calls (block ids, `setTypeIdAndData`) need a local `@SuppressWarnings("deprecation")` with the reason.
+* **Void world**: `generateBlockSections`, not `generate` (EndlessIDs; same choice as AkashicVoidGenerator). The plugin
+  `loadbefore: [Multiverse-Core]` and creates the world in `onEnable`, then registers it in Multiverse one tick later.
+  A bedrock block sits under the world spawn (cell 0 is never an island).
+* **Grid**: island N sits at `SpiralGrid.position(N) * distancia` (index 0 reserved). Islands are never deleted, so
+  `nextIndex = max + 1`. `distancia`/`altura` are locked in `dados/grade.yml` once islands exist.
+* **1.7.10 chests re-orient when placed** (they face away from a solid neighbor present at that moment), so
+  `CreationSequence#place` puts the model's data back after `setTypeIdAndData`. Grass under a log turns to dirt by
+  itself; the default model already has dirt there.
+* A player who is dead cannot be teleported (`teleportNow` returns false); an island finished while its owner is
+  dead makes them respawn on it.
+
+## Build and test
+
+* `./gradlew build` (runs the JUnit tests; Maven Central sometimes answers 429: retry).
+* `scripts/teste-servidor/`: node bots (with the FML handshake a Forge server needs) that run every command on a real
+  Crucible, and `verificar-ilhas.py`, which compares the built islands block by block with the model. Its README
+  explains the test server (libraries from raw.githubusercontent, `.md5` files, lwjgl3ify + omniconfig, peaceful).
+* `scripts/render-ilha.py` draws a model as an isometric PNG (`docs/ilha-padrao.png`).
+* Every player-facing text lives in `mensagens.yml`; keys missing on a server fall back to the jar's copy.

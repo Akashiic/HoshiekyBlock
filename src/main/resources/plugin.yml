@@ -1,0 +1,33 @@
+name: HoshiekyBlock
+version: "${version}"
+main: com.akashic.hoshiekyblock.HoshiekyBlockPlugin
+description: SkyBlock para o Crucible 1.7.10 - um mundo de void, uma ilha para cada jogador.
+author: Akashiic
+website: https://github.com/Akashiic/HoshiekyBlock
+# Carrega antes do Multiverse-Core: quando ele abrir o mundo das ilhas, o gerador HoshiekyBlock já existe.
+# NecroTempus e Kunftig são mods Forge (pasta mods/), não plugins: são detectados sozinhos, sem depend.
+loadbefore: [Multiverse-Core]
+
+commands:
+  ilha:
+    description: Crie e cuide da sua ilha no céu.
+    usage: "/<command> [criar|casa|adicionar|remover|sair|definircasa|ajuda]"
+    aliases: [is, ilhas, island]
+  hoshiekyblock:
+    description: Administração do HoshiekyBlock.
+    usage: "/<command> [recarregar|info|ir|status]"
+    aliases: [hb, hoshieky]
+
+permissions:
+  hoshiekyblock.ilha:
+    description: Usar o /ilha (criar, casa, adicionar, remover, sair, definircasa).
+    default: true
+  hoshiekyblock.espera.ignorar:
+    description: Teleportar para a ilha sem os segundos de espera.
+    default: false
+  hoshiekyblock.admin:
+    description: Usar o /hoshiekyblock (recarregar, info, ir, status).
+    default: op
+  hoshiekyblock.admin.protecao:
+    description: Construir em qualquer ilha e fora delas, no mundo das ilhas.
+    default: op

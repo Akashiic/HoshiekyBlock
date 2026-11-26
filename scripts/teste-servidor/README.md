@@ -1,0 +1,47 @@
+# Teste num servidor de verdade
+
+Bots que entram num Crucible 1.7.10 com o HoshiekyBlock e executam todos os comandos, e um verificador que lê os
+arquivos do mundo e confere se as ilhas ficaram idênticas ao modelo.
+
+| Arquivo | O que faz |
+|---|---|
+| `cenario-1.js` | Hoshi cria a ilha, convida o Amigo, Amigo aceita e vai até a ilha, é removido, cria a dele; casa com espera cancelada por movimento; proteção (Hoshi tenta quebrar a grama da ilha do Amigo). Conta partículas, sons e pacotes do NecroTempus recebidos. |
+| `cenario-2.js` | (Depois do cenário 1: o Hoshi já tem ilha.) Convite recusado, convite expirado (use `convites.expiracao-segundos: 10`), aceito, `/ilha sair` com confirmação, criação e morte no void, renascendo na própria ilha. |
+| `cenario-3.js` | O jogador morre enquanto a ilha é construída e renasce nela. |
+| `fml.js` | O aperto de mão FML (Forge 1.7.10, protocolo 2) que um servidor Forge exige do cliente. |
+| `verificar-ilhas.py` | Compara bloco a bloco (id e data) as ilhas gravadas com o modelo, e conta os itens do baú. Conhece os blocos do modelo padrão; para outros, acrescente o id em `IDS`. |
+| `region.py` | Leitor mínimo de arquivos `.mca` (Anvil), sem dependências. |
+
+## Montando o servidor de teste
+
+1. O `server.jar` do Crucible de produção, `eula=true`, `online-mode=false`, `server-port=25599`.
+2. Em `mods/`: `+unimixins`, `lwjgl3ify` (o Java 21 precisa dele), `omniconfig` (o NecroTempus precisa dele),
+   `necrotempus` e `kunftig`. Em `plugins/`: `Multiverse-Core`, `Vault` e o jar do HoshiekyBlock.
+3. Na primeira vez o Crucible baixa as bibliotecas. Três vêm de `github.com/juanmuscaria/maven/raw/...`; se essa URL
+   for bloqueada na sua rede, baixe-as de `raw.githubusercontent.com/juanmuscaria/maven/master/` (o
+   `server-1.7.10.jar` e o `KImagine` ficam em `ThermosLibs/`) e grave ao lado de cada jar um `.md5` com o hash.
+4. Rode com a entrada do console num FIFO, para os cenários poderem mandar comandos:
+   ```bash
+   mkfifo console.fifo && (sleep infinity > console.fifo &) && java @java9args.txt -jar server.jar nogui < console.fifo
+   ```
+5. Deixe o mundo em paz e de dia (`difficulty 0`, `time set 1000`, `gamerule doDaylightCycle false`, e
+   `difficulty: PEACEFUL` no `worlds.yml` do Multiverse): bots parados no spawn morrem para zumbis à noite, e um
+   jogador morto não pode ser teleportado.
+
+## Rodando
+
+```bash
+npm install
+```
+
+```bash
+FIFO=/caminho/console.fifo node cenario-1.js cenario-1.log
+```
+
+Pare o servidor (o Minecraft só grava os chunks ao salvar) e confira as ilhas:
+
+```bash
+python3 -I verificar-ilhas.py <servidor>/world/hoshieky_ilhas/region ../../src/main/resources/modelos/padrao.yml 400,0 400,400
+```
+
+Com um mundo novo, as ilhas seguem a espiral: a 1ª em `400,0`, a 2ª em `400,400`, a 3ª em `0,400`, a 4ª em `-400,400`.
