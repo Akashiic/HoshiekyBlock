@@ -12,6 +12,11 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   `Player#spawnParticle(Particle, ...)` and `spigot().sendMessage(ChatMessageType.ACTION_BAR, ...)`; the **NecroTempus**
   mod draws them on the client. NecroTempus registers its Bukkit side after plugins enable, so it is detected by its
   API classes, not the plugin list (`HoshiekyBlockPlugin#necroTempusPresent`).
+* **NecroTempus 2.1.0 boss bars**: `BossBar#removeAll()` clears its player list before sending the removal, so the
+  removal reaches nobody and bars pile up on the client (reported in game, reproduced with
+  `scripts/teste-servidor/bossbar.js`). `fx/Hud` keeps its own viewer list and calls `removePlayer` for each; never
+  use `removeAll`/`setVisible(false)` to hide a bar. NecroTempus also never forgets a bar's UUID, so closed bars are
+  pooled and reused.
 * **Kunftig** (`libs/kunftig-api-*.jar`) is built at the commit of the production mod (8349814, API 13) with
   `scripts/build-kunftig-api.sh`, so nothing newer is called. It is optional: `fx/Particles` checks the class
   exists before touching `KunftigParticleEngine`, and falls back to Crucible particles (colored dust uses the 1.7.10

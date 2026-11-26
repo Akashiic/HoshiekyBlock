@@ -1,5 +1,9 @@
 package com.akashic.hoshiekyblock.fx;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -27,6 +31,10 @@ public final class Hud {
     private boolean titles;
     private boolean actionBar;
     private boolean bossBar;
+    /** Closed boss bars, ready to be shown again. */
+    private final Deque<BossBar> spare = new ArrayDeque<>();
+    /** More bars than this at rest are let go (a handful are ever on screen at once). */
+    static final int MAX_SPARE_BARS = 64;
 
     public Hud(Logger logger, Settings.Effects effects, boolean necroTempus) {
         this.logger = logger;
@@ -89,9 +97,18 @@ public final class Hud {
             return ProgressBar.NONE;
         }
         try {
-            BossBar bar = Bukkit.createBossBar(title, color, style);
+            BossBar bar = spare.pollFirst();
             if (bar == null) {
-                throw new IllegalStateException("createBossBar devolveu null");
+                bar = Bukkit.createBossBar(title, color, style);
+                if (bar == null) {
+                    throw new IllegalStateException("createBossBar devolveu null");
+                }
+            } else {
+                // A reused bar has no players: these changes reach nobody until show().
+                bar.setTitle(title);
+                bar.setColor(color);
+                bar.setStyle(style);
+                bar.setProgress(1);
             }
             return new Native(bar);
         } catch (RuntimeException | LinkageError e) {
@@ -101,9 +118,18 @@ public final class Hud {
         }
     }
 
+    /**
+     * A boss bar shown to a few players.
+     *
+     * <p>NecroTempus 2.1.0 has two flaws this works around. {@code BossBar#removeAll()} clears its player list
+     * before sending the removal, so the removal reaches nobody and the bar stays on every client's screen (seen
+     * with a test client: bars were added and never removed); removing each player with {@code removePlayer} does
+     * send it. And NecroTempus never forgets a bar it has seen, so bars are reused instead of created anew.
+     */
     private final class Native implements ProgressBar {
 
         private final BossBar bar;
+        private final Set<Player> viewers = new LinkedHashSet<>();
         private boolean closed;
 
         Native(BossBar bar) {
@@ -112,7 +138,9 @@ public final class Hud {
 
         @Override
         public void show(Player player) {
-            guard(() -> bar.addPlayer(player));
+            if (!closed && viewers.add(player)) {
+                guard(() -> bar.addPlayer(player));
+            }
         }
 
         @Override
@@ -133,14 +161,20 @@ public final class Hud {
 
         @Override
         public void close() {
-            if (!closed) {
-                closed = true;
-                try {
-                    bar.removeAll();
-                    bar.setVisible(false);
-                } catch (RuntimeException | LinkageError e) {
-                    logger.log(Level.FINE, "Falha ao fechar a boss bar", e);
+            if (closed) {
+                return;
+            }
+            closed = true;
+            try {
+                for (Player viewer : viewers) {
+                    bar.removePlayer(viewer);
                 }
+                viewers.clear();
+                if (bar.getPlayers().isEmpty() && spare.size() < MAX_SPARE_BARS) {
+                    spare.addLast(bar);
+                }
+            } catch (RuntimeException | LinkageError e) {
+                logger.log(Level.FINE, "Falha ao fechar a boss bar", e);
             }
         }
 
