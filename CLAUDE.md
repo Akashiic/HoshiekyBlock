@@ -31,6 +31,7 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
 * **1.7.10 chests re-orient when placed** (they face away from a solid neighbor present at that moment), so
   `CreationSequence#place` puts the model's data back after `setTypeIdAndData`. Grass under a log turns to dirt by
   itself; the default model already has dirt there.
+* **Teams**: a player owns at most one island and can also be a member of any number of others (`IslandRegistry#owned` / `#memberships`), so friends play together without giving up their own. `/ilha casa` and `/ilha sair` take an optional owner name and show buttons when the choice is ambiguous.
 * A player who is dead cannot be teleported (`teleportNow` returns false); an island finished while its owner is
   dead makes them respawn on it.
 

@@ -16,6 +16,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import net.md_5.bungee.api.chat.BaseComponent;
+
 import com.akashic.hoshiekyblock.HoshiekyBlockPlugin;
 import com.akashic.hoshiekyblock.blueprint.Blueprint;
 import com.akashic.hoshiekyblock.blueprint.ResolvedBlueprint;
@@ -40,10 +42,14 @@ public final class IslandService {
 
     private final HoshiekyBlockPlugin plugin;
     private final Map<UUID, CreationSequence> creating = new HashMap<>();
-    private final Map<UUID, Long> leaveConfirm = new HashMap<>();
+    private final Map<UUID, LeaveRequest> leaveConfirm = new HashMap<>();
     /** Owners whose island was finished while they were dead: they respawn on it. */
     private final Set<UUID> arriveOnRespawn = new HashSet<>();
     private boolean shuttingDown;
+
+    /** A "/ilha sair" waiting for its confirmation: which island, and until when. */
+    private record LeaveRequest(UUID island, long until) {
+    }
 
     public IslandService(HoshiekyBlockPlugin plugin) {
         this.plugin = plugin;
@@ -65,10 +71,8 @@ public final class IslandService {
 
     public void create(Player player) {
         UUID id = player.getUniqueId();
-        Island current = registry().ofPlayer(id);
-        if (current != null) {
-            msg().chat(player, current.isOwner(id) ? "criar.ja-tem" : "criar.ja-membro", "dono",
-                current.ownerName());
+        if (registry().owned(id) != null) {
+            msg().chat(player, "criar.ja-tem");
             plugin.effects().error(player);
             return;
         }
@@ -149,9 +153,28 @@ public final class IslandService {
 
     // ---------------------------------------------------------------- casa
 
-    public void home(Player player) {
-        Island island = requireIsland(player);
-        if (island == null) {
+    /** Goes to an island: {@code ownerName} picks one; without it, the player's own (or only) island. */
+    public void home(Player player, String ownerName) {
+        UUID id = player.getUniqueId();
+        List<Island> islands = registry().islandsOf(id);
+        if (islands.isEmpty()) {
+            requireIsland(player);
+            return;
+        }
+        Island island;
+        if (ownerName != null) {
+            island = IslandRegistry.byOwnerName(islands, ownerName);
+            if (island == null) {
+                msg().chat(player, "casa.nao-membro", "dono", ownerName);
+                plugin.effects().error(player);
+                return;
+            }
+        } else if (registry().owned(id) != null) {
+            island = registry().owned(id);
+        } else if (islands.size() == 1) {
+            island = islands.get(0);
+        } else {
+            pick(player, "casa.escolher", "casa", islands);
             return;
         }
         if (creating.containsKey(island.owner())) {
@@ -163,17 +186,39 @@ public final class IslandService {
         if (!instant) {
             msg().chat(player, "casa.teleportando", "segundos", String.valueOf(plugin.settings().warmupSeconds()));
         }
+        UUID islandId = island.id();
         plugin.teleports().teleport(player, () -> {
-            Island now = registry().ofPlayer(player.getUniqueId());
+            Island now = stillTeam(islandId, id);
             return now == null ? null : safeHome(now);
         }, () -> {
-            Island now = registry().ofPlayer(player.getUniqueId());
+            Island now = stillTeam(islandId, id);
             if (now != null) {
-                plugin.hud().actionBar(player, now.isOwner(player.getUniqueId())
+                plugin.hud().actionBar(player, now.isOwner(id)
                     ? msg().text("casa.chegou-dono")
                     : msg().text("casa.chegou-membro", "dono", now.ownerName()), false);
             }
         });
+    }
+
+    /** The island, if the player still belongs to it (they may have been removed while the teleport charged). */
+    private Island stillTeam(UUID islandId, UUID player) {
+        Island island = registry().byId(islandId);
+        return island != null && island.isTeam(player) ? island : null;
+    }
+
+    /** Asks which island: one button per island, each running {@code /ilha <sub> <owner>}. */
+    private void pick(Player player, String headerKey, String sub, List<Island> islands) {
+        msg().chat(player, headerKey);
+        List<BaseComponent[]> pieces = new ArrayList<>();
+        for (Island island : islands) {
+            pieces.add(Components.legacy("   "));
+            pieces.add(Components.button(
+                msg().text(island.isOwner(player.getUniqueId()) ? "escolha.botao-propria" : "escolha.botao",
+                    "dono", island.ownerName()),
+                msg().text("escolha.dica-" + sub, "dono", island.ownerName()),
+                "/ilha " + sub + " " + island.ownerName(), true));
+        }
+        player.spigot().sendMessage(Components.join(pieces.toArray(BaseComponent[][]::new)));
     }
 
     /** The island's home, or the nearest safe spot, or an emergency block when the island has been dug away. */
@@ -191,13 +236,8 @@ public final class IslandService {
     // ---------------------------------------------------------------- definircasa
 
     public void setHome(Player player) {
-        Island island = requireIsland(player);
+        Island island = requireOwned(player, "casa.definir-so-dono");
         if (island == null) {
-            return;
-        }
-        if (!island.isOwner(player.getUniqueId())) {
-            msg().chat(player, "casa.definir-so-dono");
-            plugin.effects().error(player);
             return;
         }
         Location here = player.getLocation();
@@ -221,13 +261,8 @@ public final class IslandService {
     // ---------------------------------------------------------------- adicionar (convite)
 
     public void invite(Player player, String targetName) {
-        Island island = requireIsland(player);
+        Island island = requireOwned(player, "convite.so-dono");
         if (island == null) {
-            return;
-        }
-        if (!island.isOwner(player.getUniqueId())) {
-            msg().chat(player, "convite.so-dono", "dono", island.ownerName());
-            plugin.effects().error(player);
             return;
         }
         Player target = onlineExact(targetName);
@@ -241,10 +276,9 @@ public final class IslandService {
             plugin.effects().error(player);
             return;
         }
-        Island theirs = registry().ofPlayer(target.getUniqueId());
-        if (theirs != null) {
-            msg().chat(player, theirs == island ? "convite.ja-membro" : "convite.tem-ilha", "jogador",
-                target.getName());
+        // Having an island of their own, or being in other islands, is fine: friends can play together anywhere.
+        if (island.isTeam(target.getUniqueId())) {
+            msg().chat(player, "convite.ja-membro", "jogador", target.getName());
             plugin.effects().error(player);
             return;
         }
@@ -306,8 +340,8 @@ public final class IslandService {
             return;
         }
         plugin.invites().remove(id);
-        if (registry().ofPlayer(id) != null) {
-            msg().chat(player, "convite.voce-tem-ilha");
+        if (island.isTeam(id)) {
+            msg().chat(player, "convite.ja-faz-parte", "dono", island.ownerName());
             plugin.effects().error(player);
             return;
         }
@@ -321,7 +355,8 @@ public final class IslandService {
 
         msg().chat(player, "convite.aceito", "dono", island.ownerName());
         player.spigot().sendMessage(Components.join(Components.legacy("   "),
-            Components.button(msg().text("convite.botao-ir"), msg().text("convite.dica-ir"), "/ilha casa", true)));
+            Components.button(msg().text("convite.botao-ir"), msg().text("convite.dica-ir"),
+                "/ilha casa " + island.ownerName(), true)));
         plugin.hud().title(player, msg().text("convite.titulo-bem-vindo"), msg().text("convite.subtitulo-bem-vindo",
             "dono", island.ownerName()), 10, 60, 20);
         plugin.effects().memberJoined(player);
@@ -345,13 +380,8 @@ public final class IslandService {
     // ---------------------------------------------------------------- remover
 
     public void remove(Player player, String name) {
-        Island island = requireIsland(player);
+        Island island = requireOwned(player, "remover.so-dono");
         if (island == null) {
-            return;
-        }
-        if (!island.isOwner(player.getUniqueId())) {
-            msg().chat(player, "remover.so-dono", "dono", island.ownerName());
-            plugin.effects().error(player);
             return;
         }
         if (name.equalsIgnoreCase(player.getName())) {
@@ -390,25 +420,42 @@ public final class IslandService {
 
     // ---------------------------------------------------------------- sair
 
-    public void leave(Player player) {
-        Island island = requireIsland(player);
-        if (island == null) {
-            return;
-        }
+    /** Leaves an island the player is a member of: {@code ownerName} picks it, needed only with several. */
+    public void leave(Player player, String ownerName) {
         UUID id = player.getUniqueId();
-        if (island.isOwner(id)) {
-            msg().chat(player, "sair.dono");
-            plugin.effects().error(player);
+        Island owned = registry().owned(id);
+        List<Island> memberships = registry().memberships(id);
+        Island island;
+        if (ownerName != null) {
+            island = IslandRegistry.byOwnerName(memberships, ownerName);
+            if (island == null) {
+                boolean own = owned != null && owned.ownerName().equalsIgnoreCase(ownerName);
+                msg().chat(player, own ? "sair.dono" : "sair.nao-membro", "dono", ownerName);
+                plugin.effects().error(player);
+                return;
+            }
+        } else if (memberships.size() == 1) {
+            island = memberships.get(0);
+        } else if (memberships.isEmpty()) {
+            if (owned == null) {
+                requireIsland(player);
+            } else {
+                msg().chat(player, "sair.dono");
+                plugin.effects().error(player);
+            }
+            return;
+        } else {
+            pick(player, "sair.escolher", "sair", memberships);
             return;
         }
         long now = System.currentTimeMillis();
-        Long until = leaveConfirm.get(id);
-        if (until == null || now > until) {
-            leaveConfirm.put(id, now + LEAVE_CONFIRM_MILLIS);
+        LeaveRequest request = leaveConfirm.get(id);
+        if (request == null || now > request.until() || !request.island().equals(island.id())) {
+            leaveConfirm.put(id, new LeaveRequest(island.id(), now + LEAVE_CONFIRM_MILLIS));
             msg().chat(player, "sair.confirmar", "dono", island.ownerName());
             player.spigot().sendMessage(Components.join(Components.legacy("   "),
                 Components.button(msg().text("sair.botao-confirmar"), msg().text("sair.dica-confirmar"),
-                    "/ilha sair", true)));
+                    "/ilha sair " + island.ownerName(), true)));
             return;
         }
         leaveConfirm.remove(id);
@@ -422,17 +469,33 @@ public final class IslandService {
 
     // ---------------------------------------------------------------- helpers
 
-    /** The player's island, or {@code null} after telling them they have none. */
-    private Island requireIsland(Player player) {
-        Island island = registry().ofPlayer(player.getUniqueId());
-        if (island == null) {
-            msg().chat(player, "geral.sem-ilha");
-            player.spigot().sendMessage(Components.join(Components.legacy("   "),
-                Components.button(msg().text("geral.botao-criar"), msg().text("geral.dica-criar"), "/ilha criar",
-                    true)));
+    /** Tells the player they have no island, with a button to create one. */
+    private void requireIsland(Player player) {
+        msg().chat(player, "geral.sem-ilha");
+        player.spigot().sendMessage(Components.join(Components.legacy("   "),
+            Components.button(msg().text("geral.botao-criar"), msg().text("geral.dica-criar"), "/ilha criar",
+                true)));
+        plugin.effects().error(player);
+    }
+
+    /**
+     * The island the player owns, or {@code null} after telling them: {@code notOwnerKey} (with {@code {dono}}) when
+     * they are only a member somewhere, the "no island" notice when they belong nowhere.
+     */
+    private Island requireOwned(Player player, String notOwnerKey) {
+        UUID id = player.getUniqueId();
+        Island owned = registry().owned(id);
+        if (owned != null) {
+            return owned;
+        }
+        List<Island> memberships = registry().memberships(id);
+        if (memberships.isEmpty()) {
+            requireIsland(player);
+        } else {
+            msg().chat(player, notOwnerKey, "dono", memberships.get(0).ownerName());
             plugin.effects().error(player);
         }
-        return island;
+        return null;
     }
 
     /** A player who no longer belongs to the island, standing on it, goes to the spawn. */

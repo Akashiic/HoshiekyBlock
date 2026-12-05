@@ -19,7 +19,6 @@ geral:
 
 criar:
   ja-tem: "&7Você já tem uma ilha! Vá até ela com &b/ilha casa&7."
-  ja-membro: "&7Você já faz parte da ilha de &f{dono}&7. Saia dela com &b/ilha sair &7para criar a sua."
   iniciando: "&7Preparando um pedaço do céu só seu&8..."
   titulo: "&b✦ &fCriando sua ilha &b✦"
   subtitulo: "&7a terra está se erguendo..."
@@ -57,6 +56,8 @@ casa:
   teleportando: "&7Indo para a sua ilha em &f{segundos}s&7. &8Não se mova!"
   chegou-dono: "&b✦ &fBem-vindo de volta à sua ilha &b✦"
   chegou-membro: "&b✦ &fBem-vindo à ilha de &b{dono} &b✦"
+  nao-membro: "&7Você não faz parte da ilha de &f{dono}&7."
+  escolher: "&7Você está em mais de uma ilha. Para qual quer ir?"
   definir-so-dono: "&7Só o dono da ilha pode mudar o ponto de chegada."
   fora-da-ilha: "&7Fique dentro da sua ilha para definir o ponto de chegada."
   local-inseguro: "&7Aqui não é seguro: precisa de chão firme e espaço para ficar de pé."
@@ -73,7 +74,6 @@ convite:
   so-dono: "&7Só o dono (&f{dono}&7) pode chamar novos membros."
   voce-mesmo: "&7Você não pode convidar a si mesmo."
   ja-membro: "&f{jogador} &7já faz parte da sua ilha."
-  tem-ilha: "&f{jogador} &7já tem uma ilha ou faz parte de outra."
   ja-convidado: "&f{jogador} &7já tem um convite seu esperando resposta."
   equipe-cheia: "&7Sua equipe está cheia (&f{limite} &7membros, contando convites pendentes)."
   enviado: "&a✔ &fConvite enviado para &b{jogador}&f. &7O convite vale por {segundos}s."
@@ -94,7 +94,7 @@ convite:
   expirou-dono: "&7O convite para &f{jogador} &7expirou."
   expirou: "&7O convite de &f{dono} &7expirou."
   nenhum: "&7Você não tem nenhum convite pendente."
-  voce-tem-ilha: "&7Você já está em uma ilha; saia dela antes de aceitar outro convite."
+  ja-faz-parte: "&7Você já faz parte da ilha de &f{dono}&7."
   equipe-cheia-aceitar: "&7A equipe de &f{dono} &7encheu antes de você aceitar."
   aceito: "&a✔ &fAgora você faz parte da ilha de &b{dono}&f!"
   botao-ir: "&b&l[ ➜ IR PARA A ILHA ]"
@@ -120,10 +120,18 @@ remover:
 
 sair:
   dono: "&7Você é o dono da ilha: ela é sua para sempre!"
+  nao-membro: "&7Você não faz parte da ilha de &f{dono}&7."
+  escolher: "&7Você é membro de mais de uma ilha. De qual quer sair?"
   confirmar: "&eTem certeza que quer sair da ilha de &f{dono}&e? &7Digite &f/ilha sair &7de novo em 10s."
   botao-confirmar: "&c&l[ SIM, QUERO SAIR ]"
   dica-confirmar: "&7Clique para confirmar a saída"
   saiu: "&7Você saiu da ilha de &f{dono}&7."
+
+escolha:
+  botao: "&b&l[ {dono} ]"
+  botao-propria: "&a&l[ Minha ilha ]"
+  dica-casa: "&7Clique para ir até a ilha de &f{dono}"
+  dica-sair: "&7Clique para sair da ilha de &f{dono}"
 
 protecao:
   fora-de-ilha: "&c✖ &7Aqui não pertence a nenhuma ilha"
@@ -141,20 +149,21 @@ ajuda:
     - "&7seu pedacinho do céu"
   status-sem-ilha: "&7Você ainda não tem uma ilha &8• &aclique em criar!"
   status-dono: "&fSua ilha &8• &7membros: &b{membros}&8/&b{limite}"
-  status-membro: "&fMembro da ilha de &b{dono}"
+  status-amigos: "&fIlhas de amigos:"
+  ilha-amigo: "&b&n{dono}"
   comando:
     criar: "  &b➜ &f/ilha criar &8- &7Crie sua ilha no céu"
-    casa: "  &b➜ &f/ilha casa &8- &7Volte para a sua ilha"
+    casa: "  &b➜ &f/ilha casa &8[dono] &8- &7Volte para a sua ilha"
     adicionar: "  &b➜ &f/ilha adicionar &8<jogador> &8- &7Convide um amigo"
     remover: "  &b➜ &f/ilha remover &8<jogador> &8- &7Tire alguém da equipe"
-    sair: "  &b➜ &f/ilha sair &8- &7Saia da ilha em que você é membro"
+    sair: "  &b➜ &f/ilha sair &8[dono] &8- &7Saia da ilha de um amigo"
     definircasa: "  &b➜ &f/ilha definircasa &8- &7Mude o ponto de chegada"
   dica:
     criar: "&fCria a sua ilha&7: um pedaço de terra no céu,\n&7com uma árvore e um baú para começar."
-    casa: "&fLeva você até a sua ilha&7.\n&7Fique parado alguns segundos."
-    adicionar: "&fConvida um jogador online&7 para a equipe.\n&7Ele recebe botões para aceitar ou recusar."
+    casa: "&fLeva você até a sua ilha&7.\n&7Com o nome de um amigo, vai para a ilha dele.\n&7Fique parado alguns segundos."
+    adicionar: "&fConvida um jogador online&7 para a equipe.\n&7Ele recebe botões para aceitar ou recusar,\n&7e não perde a ilha dele se tiver uma."
     remover: "&fRemove um membro&7 da sua ilha.\n&7Só o dono pode usar."
-    sair: "&fSai da ilha&7 em que você é membro.\n&7Pede confirmação."
+    sair: "&fSai da ilha de um amigo&7 em que você é membro.\n&7Pede confirmação. A sua ilha continua sua."
     definircasa: "&fMuda o ponto de chegada&7 da ilha\n&7para onde você está agora."
   rodape: "&8passe o mouse para detalhes &7• &8clique para usar"
 

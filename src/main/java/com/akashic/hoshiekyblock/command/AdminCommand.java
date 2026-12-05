@@ -130,15 +130,20 @@ public final class AdminCommand implements TabExecutor {
     private Island islandOf(String name) {
         Player online = IslandService.onlineExact(name);
         if (online != null) {
-            return plugin.registry().ofPlayer(online.getUniqueId());
+            return plugin.registry().primary(online.getUniqueId());
         }
         for (Island island : plugin.registry().all()) {
-            if (island.ownerName().equalsIgnoreCase(name) || island.memberByName(name) != null) {
+            if (island.ownerName().equalsIgnoreCase(name)) {
+                return island;
+            }
+        }
+        for (Island island : plugin.registry().all()) {
+            if (island.memberByName(name) != null) {
                 return island;
             }
         }
         OfflinePlayer offline = Bukkit.getOfflinePlayer(name);
-        return offline == null ? null : plugin.registry().ofPlayer(offline.getUniqueId());
+        return offline == null ? null : plugin.registry().primary(offline.getUniqueId());
     }
 
     @Override

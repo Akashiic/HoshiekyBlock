@@ -46,7 +46,7 @@ class IslandCodecTest {
     }
 
     @Test
-    void registryKeepsOnePlayerOnOneIsland() {
+    void registryKeepsCellsAndIndexes() {
         IslandRegistry registry = new IslandRegistry();
         UUID owner = UUID.randomUUID();
         Island first = new Island(UUID.randomUUID(), 1, owner, "A", new HomePoint(0, 0, 0, 0, 0), 0);
@@ -54,14 +54,15 @@ class IslandCodecTest {
         assertEquals(2, registry.nextIndex());
         Island second = new Island(UUID.randomUUID(), 2, UUID.randomUUID(), "B", new HomePoint(0, 0, 0, 0, 0), 0);
         registry.add(second);
-        assertThrows(IllegalStateException.class, () -> registry.addMember(second, owner, "A"));
+        registry.addMember(second, owner, "A"); // an owner may join a friend's island too
+        assertEquals(java.util.List.of(first, second), registry.islandsOf(owner));
         assertThrows(IllegalStateException.class, () -> registry.add(new Island(UUID.randomUUID(), 2,
             UUID.randomUUID(), "C", new HomePoint(0, 0, 0, 0, 0), 0)));
         UUID member = UUID.randomUUID();
         registry.addMember(second, member, "M");
-        assertEquals(second, registry.ofPlayer(member));
+        assertEquals(second, registry.primary(member));
         assertTrue(registry.removeMember(second, member));
-        assertEquals(null, registry.ofPlayer(member));
+        assertEquals(null, registry.primary(member));
         assertEquals(3, registry.nextIndex());
     }
 
