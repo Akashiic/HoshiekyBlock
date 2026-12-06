@@ -104,7 +104,7 @@ etapas:
 
   3:
     nome: "Minerador"
-    descricao: "O gerador agora dá minérios melhores. Hora de cavar!"
+    descricao: "Minérios melhores no gerador. Termine para liberar o Ex Nihilo!"
     gerador: 4
     missoes:
       ferro:
@@ -185,9 +185,66 @@ etapas:
           xp: 150
 
 # Crafts travados até a ilha terminar uma etapa (item: número da etapa). Só valem no mundo das ilhas.
-# Útil para segurar a parte de mods até o jogador passar pelo começo vanilla. Exemplos (tire o '#'):
+# Um item sem data trava todas as variações. Mod ausente: o console avisa uma vez e ignora os itens dele.
+# Aqui o Ex Nihilo e a família dele só abrem ao terminar a etapa 3, quando o gerador chega ao nível 4.
+# A staff com hoshiekyblock.admin.crafts fabrica tudo.
 travas:
-#  "exnihilo:sifting_table": 1
-#  "exnihilo:barrel": 1
-#  "exnihilo:crucible": 2
-#  "exnihilo:hammer_iron": 3
+  # Ex Nihilo 1.38
+  "exnihilo:sifting_table": 3
+  "exnihilo:mesh": 3
+  "exnihilo:barrel": 3
+  "exnihilo:barrel_stone": 3
+  "exnihilo:crucible_unfired": 3
+  "exnihilo:crucible": 3
+  "exnihilo:porcelain": 3
+  "exnihilo:crook": 3
+  "exnihilo:crook_bone": 3
+  "exnihilo:hammer_wood": 3
+  "exnihilo:hammer_stone": 3
+  "exnihilo:hammer_iron": 3
+  "exnihilo:hammer_gold": 3
+  "exnihilo:hammer_diamond": 3
+  "exnihilo:doll": 3
+  "exnihilo:doll_angry": 3
+  "exnihilo:doll_creepy": 3
+  "exnihilo:bee_trap": 3
+  "exnihilo:bee_trap_treated": 3
+  # Ex Compressum 1.2.0
+  "excompressum:heavySieve": 3
+  "excompressum:heavySilkMesh": 3
+  "excompressum:woodenCrucible": 3
+  "excompressum:compressed_dust": 3
+  "excompressum:compressedHammerWood": 3
+  "excompressum:compressedHammerStone": 3
+  "excompressum:compressedHammerIron": 3
+  "excompressum:compressedHammerGold": 3
+  "excompressum:compressedHammerDiamond": 3
+  "excompressum:doubleCompressedDiamondHammer": 3
+  "excompressum:compressedCrook": 3
+  "excompressum:chickenStick": 3
+  "excompressum:bait": 3
+  "excompressum:batZapper": 3
+  "excompressum:oreSmasher": 3
+  "excompressum:autoSieve": 3
+  "excompressum:autoHeavySieve": 3
+  "excompressum:autoHammer": 3
+  "excompressum:autoCompressedHammer": 3
+  "excompressum:autoCompressor": 3
+  "excompressum:manaSieve": 3
+  # Ex Astris 1.16
+  "exastris:sieve_automatic": 3
+  "exastris:hammer_automatic": 3
+  "exastris:SieveUpgradeItem": 3
+  "exastris:barrel_thaumium": 3
+  "exastris:hammer_thaumium": 3
+  "exastris:hammer_rf": 3
+  "exastris:crook_rf": 3
+  "exastris:manaHammer": 3
+  "exastris:doll_thaumic": 3
+  "exastris:doll_freezing": 3
+  "exastris:bee_trap_infused": 3
+  "exastris:endcake": 3
+  "exastris:strongly_compressed_stone": 3
+  "exastris:strongly_compressed_stone3": 3
+  "exastris:uncharged_netherstar": 3
+  "exastris:eldritch_spawner": 3

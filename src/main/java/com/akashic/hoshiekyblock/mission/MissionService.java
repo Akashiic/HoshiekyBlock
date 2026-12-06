@@ -30,6 +30,9 @@ public final class MissionService {
     /** Squares in the progress bar of the panel. */
     static final int BAR_SQUARES = 20;
 
+    /** Crafts named one by one when a stage opens them. */
+    static final int LISTED_CRAFTS = 5;
+
     private final HoshiekyBlockPlugin plugin;
 
     public MissionService(HoshiekyBlockPlugin plugin) {
@@ -268,19 +271,26 @@ public final class MissionService {
             } else {
                 msg().chat(online, "missoes.ultima-etapa");
             }
-            List<String> crafts = new ArrayList<>();
-            for (MissionBook.CraftLock lock : book.locksOf(stage.number())) {
-                crafts.add(itemName(lock.item()));
-            }
-            if (!crafts.isEmpty()) {
-                msg().chat(online, "missoes.crafts-liberados", "itens",
-                    String.join(msg().text("missoes.separador"), crafts));
+            List<MissionBook.CraftLock> opened = book.locksOf(stage.number());
+            if (!opened.isEmpty()) {
+                msg().chat(online, "missoes.crafts-liberados", "itens", craftList(opened));
             }
             online.spigot().sendMessage(Components.join(Components.legacy("   "),
                 Components.button(msg().text("missoes.botao-ver"), msg().text("missoes.dica-ver"), "/ilha missoes",
                     true)));
             plugin.effects().memberJoined(online);
         }
+    }
+
+    /** The names of the opened crafts; past {@link #LISTED_CRAFTS}, the rest is counted ("e mais 12"). */
+    private String craftList(List<MissionBook.CraftLock> opened) {
+        List<String> names = new ArrayList<>();
+        for (int i = 0; i < opened.size() && i < LISTED_CRAFTS; i++) {
+            names.add(itemName(opened.get(i).item()));
+        }
+        String list = String.join(msg().text("missoes.separador"), names);
+        int rest = opened.size() - names.size();
+        return rest > 0 ? list + msg().text("missoes.crafts-e-mais", "quantidade", String.valueOf(rest)) : list;
     }
 
     private void give(Player player, Island island, MissionBook.Reward reward) {

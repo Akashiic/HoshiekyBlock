@@ -46,8 +46,10 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   (`Island#missionsDone`, saved as `missoes.feitas`), so the whole team progresses. A finished stage sets the
   generator to its `gerador` level. `travas` locks crafts in the island world until a stage is done
   (`CraftLockListener`, PrepareItemCraftEvent). Ex Nihilo recipe *changes* are not done here: the owner's
-  MirrorProgress plugin applies per-world CraftTweaker scripts (`crafts/<grupo>/*.zs`). Item ids accept Forge names
-  (`modid:name` -> Crucible's `MODID_NAME` material).
+  MirrorProgress plugin applies per-world CraftTweaker scripts (`crafts/<grupo>/*.zs`); `extras/mirrorprogress` holds
+  the owner's config that removes the Ex Nihilo family from the default group. Item ids accept Forge names
+  (`modid:name` -> Crucible's `MODID_NAME` material); registry names were read from the mod jars with `javap`
+  (some are camelCase, e.g. `excompressum:heavySieve`). Locks on items of an absent mod give one console line.
 * A player who is dead cannot be teleported (`teleportNow` returns false); an island finished while its owner is
   dead makes them respawn on it.
 

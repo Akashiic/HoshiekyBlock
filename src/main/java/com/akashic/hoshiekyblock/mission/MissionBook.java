@@ -106,6 +106,7 @@ public final class MissionBook {
             }
         }
         List<CraftLock> locks = new ArrayList<>();
+        List<String> missingModItems = new ArrayList<>();
         ConfigurationSection lockSection = root.getConfigurationSection("travas");
         if (lockSection != null) {
             for (Map.Entry<String, Object> e : lockSection.getValues(false).entrySet()) {
@@ -117,9 +118,19 @@ public final class MissionBook {
                 try {
                     locks.add(new CraftLock(ItemKey.parse(e.getKey(), ItemKey.ANY_DATA), n.intValue()));
                 } catch (IllegalArgumentException ex) {
-                    warnings.add(where + ": " + ex.getMessage());
+                    if (e.getKey().indexOf(':') > 0 && !e.getKey().substring(e.getKey().indexOf(':') + 1)
+                        .chars().allMatch(c -> Character.isDigit(c) || c == '*')) {
+                        missingModItems.add(e.getKey());
+                    } else {
+                        warnings.add(where + ": " + ex.getMessage());
+                    }
                 }
             }
+        }
+        if (!missingModItems.isEmpty()) {
+            // A mod that is not installed would otherwise give one line per item.
+            warnings.add("missoes.yml: travas de itens de mods que este servidor não tem (mod ausente ou nome errado), "
+                + "ignoradas: " + String.join(", ", missingModItems));
         }
         return new MissionBook(new ArrayList<>(stages.values()), locks);
     }

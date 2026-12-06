@@ -143,7 +143,10 @@ class MissionBookTest {
             yaml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         MissionBook book = read(yaml, warnings);
-        assertTrue(warnings.isEmpty(), warnings::toString);
+        // Outside the server no mod exists: the Ex Nihilo locks come back as one line, not one per item.
+        assertEquals(1, warnings.size(), warnings::toString);
+        assertTrue(warnings.get(0).contains("exnihilo:sifting_table"), warnings::toString);
+        assertTrue(warnings.get(0).contains("exastris:hammer_rf"), warnings::toString);
         assertEquals(4, book.stages().size());
         assertEquals(List.of(2, 3, 4, 0), book.stages().stream().map(MissionBook.Stage::generatorLevel).toList());
     }

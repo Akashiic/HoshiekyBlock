@@ -156,8 +156,12 @@ etapas:
         entregar: {COBBLESTONE: 64}
         recompensa: {itens: {IRON_INGOT: 2}, xp: 20}
 travas:
-  "exnihilo:sifting_table": 1
+  "exnihilo:sifting_table": 3
 ```
+
+O `missoes.yml` de fábrica trava o Ex Nihilo, o Ex Compressum e o Ex Astris até a etapa 3 (gerador nível 4). Para
+que eles não existam nos mundos normais, há uma configuração pronta do MirrorProgress em
+[`extras/mirrorprogress`](extras/mirrorprogress/LEIA-ME.md).
 
 > A `distancia` e a `altura` ficam **travadas** depois que a primeira ilha existe (em `dados/grade.yml`): mudar a
 > distância depois tiraria a proteção do lugar das ilhas. O console avisa se alguém tentar.
