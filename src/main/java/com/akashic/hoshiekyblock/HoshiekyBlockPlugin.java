@@ -24,6 +24,7 @@ import com.akashic.hoshiekyblock.command.IslandCommand;
 import com.akashic.hoshiekyblock.config.Messages;
 import com.akashic.hoshiekyblock.config.Settings;
 import com.akashic.hoshiekyblock.fx.Effects;
+import com.akashic.hoshiekyblock.fx.Holograms;
 import com.akashic.hoshiekyblock.fx.Hud;
 import com.akashic.hoshiekyblock.fx.Particles;
 import com.akashic.hoshiekyblock.fx.Sounds;
@@ -34,8 +35,11 @@ import com.akashic.hoshiekyblock.island.Island;
 import com.akashic.hoshiekyblock.island.IslandRegistry;
 import com.akashic.hoshiekyblock.island.IslandService;
 import com.akashic.hoshiekyblock.island.IslandStorage;
+import com.akashic.hoshiekyblock.island.VisitService;
+import com.akashic.hoshiekyblock.listener.ObsidianListener;
 import com.akashic.hoshiekyblock.listener.PlayerListener;
 import com.akashic.hoshiekyblock.listener.ProtectionListener;
+import com.akashic.hoshiekyblock.listener.VisitGuard;
 import com.akashic.hoshiekyblock.teleport.TeleportService;
 import com.akashic.hoshiekyblock.world.IslandWorld;
 import com.akashic.hoshiekyblock.world.VoidGenerator;
@@ -61,6 +65,9 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
     private TeleportService teleports;
     private InviteManager invites;
     private IslandService islands;
+    private VisitService visits;
+    private Holograms holograms;
+    private ObsidianListener obsidian;
 
     @Override
     public void onEnable() {
@@ -115,12 +122,16 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         teleports = new TeleportService(this);
         invites = new InviteManager(this);
         islands = new IslandService(this);
+        visits = new VisitService(this);
 
         register("ilha", new IslandCommand(this));
         register("hoshiekyblock", new AdminCommand(this));
         ProtectionListener protection = new ProtectionListener(this);
         getServer().getPluginManager().registerEvents(protection, this);
         getServer().getPluginManager().registerEvents(new PlayerListener(this, protection), this);
+        getServer().getPluginManager().registerEvents(new VisitGuard(this), this);
+        obsidian = new ObsidianListener(this);
+        getServer().getPluginManager().registerEvents(obsidian, this);
 
         // Multiverse enables after this plugin (loadbefore); register the world once every plugin is up.
         if (settings.registerInMultiverse()) {
@@ -138,6 +149,9 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (obsidian != null) {
+            obsidian.shutdown();
+        }
         if (islands != null) {
             islands.shutdown();
         }
@@ -188,6 +202,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         Settings.Effects fx = settings.effects();
         hud = new Hud(getLogger(), fx, necroTempusPresent());
         effects = new Effects(this, new Particles(getLogger(), fx.particles(), fx.kunftig()), new Sounds(fx.sounds()));
+        holograms = new Holograms(getLogger(), settings.obsidian().hologram());
     }
 
     /**
@@ -272,6 +287,14 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
 
     public IslandWorld islandWorld() {
         return islandWorld;
+    }
+
+    public VisitService visits() {
+        return visits;
+    }
+
+    public Holograms holograms() {
+        return holograms;
     }
 
     public IslandRegistry registry() {

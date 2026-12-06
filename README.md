@@ -28,6 +28,10 @@ equipe e volta para casa quando quiser.
 - 🎬 **Criação com animação**: a ilha nasce bloco a bloco enquanto uma boss bar mostra cada etapa; depois, uma
   transição em preto, chegada com espiral de luz, pétalas caindo e fanfarra.
 - ✉️ **Convites clicáveis**: quem é convidado recebe botões `[ ✔ ACEITAR ]` e `[ ✖ RECUSAR ]` no chat.
+- 🧑‍🤝‍🧑 **Jogar junto**: cada um tem a sua ilha e pode entrar na dos amigos; visitas a outras ilhas (que o dono
+  pode trancar).
+- 🌋 **Lava salva**: se a lava inicial vira obsidiana sem querer, um holograma avisa que um balde vazio a traz de
+  volta.
 - 🌀 **Teleporte com carga**: alguns segundos parado, com boss bar e espiral de portal; andar ou levar dano cancela.
 - 🛡️ **Proteção automática**: só a equipe mexe na ilha. Ninguém constrói entre as ilhas.
 - 💾 **Seguro**: cada ilha num arquivo, gravado em segundo plano sem nunca deixar arquivo pela metade; se o servidor
@@ -59,8 +63,12 @@ O modelo é um arquivo de texto (`modelos/padrao.yml`) que dá para editar: veja
 | `/ilha` | Abre o painel da ilha (passe o mouse nos comandos para ver a explicação, clique para usar). |
 | `/ilha criar` | Cria a sua ilha. |
 | `/ilha casa [dono]` | Leva você para a sua ilha, ou para a de um amigo com o nome dele (fique parado alguns segundos). |
+| `/ilha equipe [dono]` | Mostra a equipe: o dono, os membros, quem está online e se as visitas estão abertas. |
+| `/ilha visitar <jogador>` | Vai até a ilha de outro jogador só para olhar (visitantes não mexem em nada). |
 | `/ilha adicionar <jogador>` | Convida um jogador online para a equipe (mesmo que ele já tenha a ilha dele). |
 | `/ilha remover <jogador>` | Tira um membro da equipe (só o dono). |
+| `/ilha transferir <membro>` | Passa a ilha para um membro; o antigo dono continua na equipe (só o dono, pede confirmação). |
+| `/ilha trancar` | Fecha ou abre a ilha para visitas; ao fechar, os visitantes vão para o spawn (só o dono). |
 | `/ilha sair [dono]` | Sai da ilha de um amigo em que você é membro (pede confirmação; a sua ilha continua sua). |
 | `/ilha definircasa` | Muda o ponto de chegada da ilha para onde você está (só o dono). |
 
@@ -78,6 +86,7 @@ alguém) e `recarregar`.
 | `hoshiekyblock.espera.ignorar` | ninguém | Ir para a ilha sem os segundos de espera. |
 | `hoshiekyblock.admin` | OP | Usar o `/hoshiekyblock`. |
 | `hoshiekyblock.admin.protecao` | OP | Construir em qualquer lugar do mundo das ilhas. |
+| `hoshiekyblock.admin.visitar` | OP | Visitar ilhas trancadas. |
 
 ## 🚀 Instalação
 
@@ -90,7 +99,7 @@ Nada mais é obrigatório.
 | Opcional | Para quê |
 |---|---|
 | **NecroTempus** (mod, servidor e cliente) | Títulos, action bar e boss bar. Sem ele, os títulos vão para o chat. |
-| **Kunftig** (mod) | Partículas modernas (`END_ROD`, pétalas de cerejeira...). Sem ele, as partículas do 1.7.10. |
+| **Kunftig** (mod) | Partículas modernas (`END_ROD`, pétalas de cerejeira...) e o holograma da obsidiana. Sem ele, as partículas do 1.7.10 e o aviso pelo chat. |
 | **Multiverse-Core** | `/mv tp`, `/mvm set` e o resto no mundo das ilhas. Sem ele, o plugin carrega o mundo sozinho. |
 
 O plugin é detectado e se adapta sozinho: no console aparece, por exemplo,
@@ -120,6 +129,9 @@ ilhas:
   limite-membros: 4    # além do dono
 teleporte:
   espera-segundos: 3
+obsidiana:
+  balde-devolve-lava: true   # balde vazio na obsidiana da ilha devolve a lava
+  holograma: true            # holograma explicando isso quando a lava vira obsidiana
 ```
 
 > A `distancia` e a `altura` ficam **travadas** depois que a primeira ilha existe (em `dados/grade.yml`): mudar a
@@ -166,6 +178,8 @@ python3 scripts/render-ilha.py plugins/HoshiekyBlock/modelos/meu-modelo.yml prev
 | Removido ou saiu | Fumaça e uma linha de baixo descendo. |
 | Andou por aí | *Você entrou na ilha de Fulano* na action bar. |
 | Tentou mexer no que não é seu | Aviso na action bar e fumaça no bloco. |
+| Lava virou obsidiana | Holograma em cima da obsidiana, faíscas roxas e uma nota; com o balde vazio, a obsidiana derrete em lava e chamas. |
+| `/ilha transferir` | O novo dono recebe o título *A ilha é sua!* e uma fanfarra. |
 
 ## 🛠️ Para desenvolvedores
 

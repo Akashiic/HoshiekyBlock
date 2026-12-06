@@ -235,6 +235,35 @@ public final class Effects {
         sounds.play(player, Sound.NOTE_BASS, 0.6f, Shapes.notePitch(3));
     }
 
+    /** Lava just hardened into obsidian: a few purple sparks rise from it. */
+    public void obsidianFormed(Location blockCorner) {
+        Location top = blockCorner.clone().add(0.5, 1.05, 0.5);
+        for (double[] p : Shapes.ring(12, 0.55, 0)) {
+            particles.point(FxParticle.PORTAL, top.clone().add(p[0], 0, p[1]));
+        }
+        particles.spawn(FxParticle.WITCH, top, 6, 0.25, 0.2, 0.25, 0.01);
+    }
+
+    /** The team player near new obsidian hears a soft "look here". */
+    public void obsidianTip(Player player) {
+        sounds.play(player, Sound.NOTE_PLING, 0.6f, Shapes.notePitch(14));
+    }
+
+    /** The bucket took the lava back: the obsidian melts in a burst of lava and flame. */
+    public void obsidianScooped(Player player, Location blockCorner) {
+        Location center = blockCorner.clone().add(0.5, 0.5, 0.5);
+        particles.spawn(FxParticle.LAVA, center, 8, 0.3, 0.3, 0.3, 0);
+        particles.spawn(FxParticle.FLAME, center, 10, 0.3, 0.3, 0.3, 0.02);
+        particles.spawn(FxParticle.DRIPPING_LAVA, center.clone().add(0, 0.4, 0), 6, 0.3, 0.1, 0.3, 0);
+        sounds.play(player, Sound.LAVA_POP, 0.9f, 1.0f);
+        sounds.play(player, Sound.FIZZ, 0.4f, 1.6f);
+        later(4, () -> {
+            if (player.isOnline()) {
+                success(player);
+            }
+        });
+    }
+
     private void later(long ticks, Runnable action) {
         if (ticks <= 0) {
             action.run();

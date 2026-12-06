@@ -34,6 +34,7 @@ public final class IslandCodec {
         yaml.set("casa.z", home.z());
         yaml.set("casa.yaw", (double) home.yaw());
         yaml.set("casa.pitch", (double) home.pitch());
+        yaml.set("visitas-trancadas", island.locked());
         return yaml.saveToString();
     }
 
@@ -62,6 +63,7 @@ public final class IslandCodec {
             || yaml.getInt("celula.z") != island.cell().z())) {
             throw new IllegalArgumentException("a célula gravada não corresponde ao índice " + index);
         }
+        island.setLocked(yaml.getBoolean("visitas-trancadas", false));
         ConfigurationSection members = yaml.getConfigurationSection("membros");
         if (members != null) {
             for (String key : members.getKeys(false)) {

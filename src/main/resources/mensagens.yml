@@ -108,6 +108,76 @@ equipe:
   entrou: "&a✦ &f{jogador} &7entrou na equipe da ilha!"
   removido: "&7✦ &f{jogador} &7foi removido da ilha."
   saiu: "&7✦ &f{jogador} &7saiu da ilha."
+  novo-dono: "&6✦ &f{dono} &7passou a ilha para &f{jogador}&7. Agora &f{jogador} &7é o dono!"
+  # /ilha equipe
+  nao-membro: "&7Você não faz parte da ilha de &f{dono}&7."
+  escolher: "&7Você está em mais de uma ilha. Ver a equipe de qual?"
+  titulo: "&b&l✦ &fEquipe da ilha de &b{dono} &b&l✦"
+  linha: "  {status} &f{nome} &8- {cargo}"
+  online: "&a●"
+  offline: "&8●"
+  cargo-dono: "&6Dono"
+  cargo-membro: "&7Membro"
+  sem-membros: "  &8Ninguém na equipe ainda. Chame um amigo!"
+  resumo: "&7Membros: &b{membros}&8/&b{limite}  &8│  &7Visitas: {visitas}"
+  visitas-abertas: "&aabertas"
+  visitas-trancadas: "&ctrancadas"
+  botao-remover: "&c[✖]"
+  dica-remover: "&7Remover &f{jogador} &7da equipe"
+  botao-transferir: "&6[★]"
+  dica-transferir: "&7Passar a ilha para &f{jogador}"
+  botao-convidar: "&a&l[ + CONVIDAR ]"
+  dica-convidar: "&7Chamar um amigo para a equipe"
+  botao-trancar: "&c&l[ TRANCAR VISITAS ]"
+  botao-destrancar: "&a&l[ ABRIR PARA VISITAS ]"
+  dica-trancar: "&7Abre ou fecha a ilha para visitantes"
+
+visitar:
+  sem-ilha: "&f{jogador} &7não tem uma ilha."
+  criando: "&7A ilha de &f{dono} &7ainda está sendo criada, tente daqui a pouco."
+  trancada: "&7A ilha de &f{dono} &7está &ctrancada &7para visitas."
+  trancada-aviso: "&c✖ &7A ilha de &f{dono} &7está trancada para visitas"
+  teleportando: "&7Indo visitar a ilha de &f{dono} &7em &f{segundos}s&7. &8Não se mova!"
+  chegou: "&b✦ &fVisitando a ilha de &b{dono} &b✦"
+  aviso-equipe: "&b✦ &f{jogador} &7está visitando a sua ilha"
+
+trancar:
+  so-dono: "&7Só o dono (&f{dono}&7) pode trancar ou abrir a ilha."
+  trancada: "&c✖ &fSua ilha está &ctrancada&f: só a equipe pode entrar."
+  destrancada: "&a✔ &fSua ilha está &aaberta &fpara visitas."
+  expulso: "&7A ilha de &f{dono} &7foi trancada para visitas."
+  visitantes-sairam: "&7{quantos} visitante(s) foram levados para o spawn."
+  botao-trancar: "&c&l[ TRANCAR DE NOVO ]"
+  botao-destrancar: "&a&l[ ABRIR DE NOVO ]"
+  dica: "&7Clique para mudar"
+
+transferir:
+  so-dono: "&7Só o dono (&f{dono}&7) pode passar a ilha para outra pessoa."
+  voce-mesmo: "&7A ilha já é sua!"
+  nao-membro: "&f{jogador} &7não faz parte da sua ilha. Só um membro pode receber a ilha."
+  ja-tem-ilha: "&f{jogador} &7já é dono de uma ilha, e ninguém pode ser dono de duas."
+  confirmar: "&eTem certeza que quer passar a sua ilha para &f{jogador}&e? &7Você continua na equipe como membro."
+  botao-confirmar: "&6&l[ SIM, PASSAR PARA {jogador} ]"
+  dica-confirmar: "&7Clique em até 10s para confirmar"
+  feito: "&a✔ &fA ilha agora é de &b{jogador}&f. Você continua na equipe."
+  recebeu: "&6✦ &f{dono} &7passou a ilha para você. &fAgora você é o dono!"
+  titulo: "&6&l★ A ilha é sua! ★"
+  subtitulo: "&f{dono} &7passou a ilha para você"
+
+obsidiana:
+  # Linhas do holograma (mod Kunftig) que aparece em cima da obsidiana.
+  holograma:
+    - "&5&l✦ &d&lOBSIDIANA &5&l✦"
+    - "&fSua lava virou obsidiana!"
+    - "&7Clique nela com um &fbalde vazio"
+    - "&7e a &6lava &7volta para o balde"
+  dica-actionbar: "&d✦ &fClique com um &ebalde vazio &fna obsidiana para ter a &6lava &fde volta"
+  # Para quem não tem o mod Kunftig (não vê o holograma).
+  dica-chat:
+    - "&5✦ &fSua lava virou &dobsidiana&f! Sem problema:"
+    - "   &7clique nela com um &fbalde vazio &7e a &6lava &7volta para o balde."
+  lava-de-volta: "&6✦ &fA lava voltou para o balde!"
+  perto-de-outra: "&c✖ &7Há outra obsidiana perto: só funciona com obsidiana sozinha (protege portais)"
 
 remover:
   so-dono: "&7Só o dono (&f{dono}&7) pode remover membros."
@@ -132,6 +202,7 @@ escolha:
   botao-propria: "&a&l[ Minha ilha ]"
   dica-casa: "&7Clique para ir até a ilha de &f{dono}"
   dica-sair: "&7Clique para sair da ilha de &f{dono}"
+  dica-equipe: "&7Clique para ver a equipe da ilha de &f{dono}"
 
 protecao:
   fora-de-ilha: "&c✖ &7Aqui não pertence a nenhuma ilha"
@@ -154,8 +225,12 @@ ajuda:
   comando:
     criar: "  &b➜ &f/ilha criar &8- &7Crie sua ilha no céu"
     casa: "  &b➜ &f/ilha casa &8[dono] &8- &7Volte para a sua ilha"
+    equipe: "  &b➜ &f/ilha equipe &8- &7Veja quem está na equipe"
+    visitar: "  &b➜ &f/ilha visitar &8<jogador> &8- &7Visite a ilha de alguém"
     adicionar: "  &b➜ &f/ilha adicionar &8<jogador> &8- &7Convide um amigo"
     remover: "  &b➜ &f/ilha remover &8<jogador> &8- &7Tire alguém da equipe"
+    transferir: "  &b➜ &f/ilha transferir &8<membro> &8- &7Passe a ilha para um membro"
+    trancar: "  &b➜ &f/ilha trancar &8- &7Feche ou abra a ilha para visitas"
     sair: "  &b➜ &f/ilha sair &8[dono] &8- &7Saia da ilha de um amigo"
     definircasa: "  &b➜ &f/ilha definircasa &8- &7Mude o ponto de chegada"
   dica:
@@ -163,6 +238,10 @@ ajuda:
     casa: "&fLeva você até a sua ilha&7.\n&7Com o nome de um amigo, vai para a ilha dele.\n&7Fique parado alguns segundos."
     adicionar: "&fConvida um jogador online&7 para a equipe.\n&7Ele recebe botões para aceitar ou recusar,\n&7e não perde a ilha dele se tiver uma."
     remover: "&fRemove um membro&7 da sua ilha.\n&7Só o dono pode usar."
+    equipe: "&fMostra a equipe da ilha&7: quem é o dono,\n&7quem está online e se as visitas estão abertas."
+    visitar: "&fVai até a ilha de outro jogador&7 para conhecer.\n&7Visitantes só olham: não mexem em nada."
+    transferir: "&fPassa a ilha para um membro&7 da equipe.\n&7Você continua como membro. Pede confirmação."
+    trancar: "&fTranca ou abre a ilha para visitas&7.\n&7Trancada, só a equipe entra."
     sair: "&fSai da ilha de um amigo&7 em que você é membro.\n&7Pede confirmação. A sua ilha continua sua."
     definircasa: "&fMuda o ponto de chegada&7 da ilha\n&7para onde você está agora."
   rodape: "&8passe o mouse para detalhes &7• &8clique para usar"

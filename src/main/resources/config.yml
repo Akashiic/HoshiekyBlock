@@ -40,6 +40,15 @@ convites:
   # Segundos para aceitar um convite de ilha.
   expiracao-segundos: 60
 
+obsidiana:
+  # Clicar com um balde vazio numa obsidiana da sua ilha tira a obsidiana e devolve o balde de lava.
+  # Só vale para obsidiana sem outra obsidiana a até 2 blocos (assim ninguém desmonta portais por engano).
+  balde-devolve-lava: true
+  # Quando a lava vira obsidiana numa ilha, um holograma explica isso (precisa do mod Kunftig;
+  # sem ele, o aviso vai pelo chat).
+  holograma: true
+  holograma-segundos: 30
+
 # Quem morre no mundo das ilhas renasce na própria ilha (a cama, se houver, tem prioridade).
 renascer-na-ilha: true
 

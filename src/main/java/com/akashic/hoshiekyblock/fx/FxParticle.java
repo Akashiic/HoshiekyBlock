@@ -23,7 +23,10 @@ public enum FxParticle {
     CRIT_MAGIC("ENCHANTED_HIT", Particle.CRIT_MAGIC, 0),
     SOUL_FIRE_FLAME("SOUL_FIRE_FLAME", Particle.FLAME, 0),
     CHERRY_LEAVES("CHERRY_LEAVES", null, 0xFFB7C5),
-    WAX_ON("WAX_ON", Particle.VILLAGER_HAPPY, 0);
+    WAX_ON("WAX_ON", Particle.VILLAGER_HAPPY, 0),
+    LAVA("LAVA", Particle.LAVA, 0),
+    DRIPPING_LAVA("DRIPPING_LAVA", Particle.DRIP_LAVA, 0),
+    FLAME("FLAME", Particle.FLAME, 0);
 
     private final String kunftigName;
     private final Particle crucible;

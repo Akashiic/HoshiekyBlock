@@ -63,7 +63,8 @@ final class HelpMenu {
                 continue;
             }
             String key = sub.primary();
-            boolean takesPlayer = sub == IslandCommand.Sub.ADICIONAR || sub == IslandCommand.Sub.REMOVER;
+            boolean takesPlayer = sub == IslandCommand.Sub.ADICIONAR || sub == IslandCommand.Sub.REMOVER
+                || sub == IslandCommand.Sub.VISITAR || sub == IslandCommand.Sub.TRANSFERIR;
             // Clicking types the command in the chat box (never runs it): the player confirms with Enter.
             player.spigot().sendMessage(Components.button(msg.text("ajuda.comando." + key),
                 msg.text("ajuda.dica." + key), "/ilha " + key + (takesPlayer ? " " : ""), false));

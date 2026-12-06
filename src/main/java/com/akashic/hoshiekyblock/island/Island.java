@@ -19,10 +19,11 @@ public final class Island {
     private final long index;
     private final GridPosition cell;
     private final long createdAt;
-    private final UUID owner;
+    private UUID owner;
     private String ownerName;
     private final Map<UUID, String> members = new LinkedHashMap<>();
     private HomePoint home;
+    private boolean locked;
 
     public Island(UUID id, long index, UUID owner, String ownerName, HomePoint home, long createdAt) {
         this.id = Objects.requireNonNull(id, "id");
@@ -129,5 +130,25 @@ public final class Island {
 
     public void setHome(HomePoint home) {
         this.home = Objects.requireNonNull(home, "home");
+    }
+
+    /** Whether the island is closed to visitors ({@code /ilha trancar}). */
+    public boolean locked() {
+        return locked;
+    }
+
+    public void setLocked(boolean locked) {
+        this.locked = locked;
+    }
+
+    /** The member becomes the owner; the old owner stays on as the last member. */
+    void transferTo(UUID newOwner) {
+        String newName = members.remove(newOwner);
+        if (newName == null) {
+            throw new IllegalArgumentException("só um membro pode receber a ilha");
+        }
+        members.put(owner, ownerName);
+        owner = newOwner;
+        ownerName = newName;
     }
 }

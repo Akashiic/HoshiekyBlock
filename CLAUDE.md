@@ -32,6 +32,12 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   `CreationSequence#place` puts the model's data back after `setTypeIdAndData`. Grass under a log turns to dirt by
   itself; the default model already has dirt there.
 * **Teams**: a player owns at most one island and can also be a member of any number of others (`IslandRegistry#owned` / `#memberships`), so friends play together without giving up their own. `/ilha casa` and `/ilha sair` take an optional owner name and show buttons when the choice is ambiguous.
+* **Visits**: `Island#locked` (saved as `visitas-trancadas`) closes an island to non-team players; `VisitGuard`
+  cancels moves and teleports into it, and locking sends the visitors on it to the spawn.
+* **Obsidian**: 1.7.10 fires no event when lava hardens, so `ObsidianListener` remembers the lava sources next to
+  each water placement/flow and looks again two ticks later. The hologram is Kunftig's (`fx/Holograms`, optional, chat
+  fallback). After a scoop the client also sends "use item" with the new lava bucket, so item use is refused for
+  300 ms or the lava would be poured right back.
 * A player who is dead cannot be teleported (`teleportNow` returns false); an island finished while its owner is
   dead makes them respawn on it.
 

@@ -31,6 +31,10 @@ class IslandCodecTest {
         assertEquals(java.util.List.of(a, b), java.util.List.copyOf(back.members().keySet()), "join order kept");
         assertEquals(island.home(), back.home());
         assertEquals(1_700_000_000_000L, back.createdAt());
+        assertEquals(false, back.locked());
+
+        island.setLocked(true);
+        assertTrue(IslandCodec.decode(IslandCodec.encode(island)).locked(), "visits lock kept");
     }
 
     @Test

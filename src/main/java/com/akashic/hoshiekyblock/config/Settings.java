@@ -25,11 +25,15 @@ public record Settings(
     boolean respawnOnIsland,
     String spawnWorld,
     Effects effects,
+    Obsidian obsidian,
     List<String> warnings) {
 
     /** Which visual and sound effects are on. */
     public record Effects(boolean particles, boolean sounds, boolean titles, boolean actionBar, boolean bossBar,
         boolean kunftig, boolean islandEnterNotice) {}
+
+    /** Lava turned to obsidian: an empty bucket takes it back, and a hologram (Kunftig) says so. */
+    public record Obsidian(boolean bucketScoop, boolean hologram, int hologramSeconds) {}
 
     public Settings {
         warnings = List.copyOf(warnings);
@@ -66,6 +70,11 @@ public record Settings(
             c.getBoolean("renascer-na-ilha", true),
             c.getString("spawn.mundo", "").trim(),
             effects,
+            new Obsidian(
+                c.getBoolean("obsidiana.balde-devolve-lava", true),
+                c.getBoolean("obsidiana.holograma", true),
+                clamp(warnings, "obsidiana.holograma-segundos", c.getInt("obsidiana.holograma-segundos", 30), 5,
+                    600)),
             warnings);
     }
 
