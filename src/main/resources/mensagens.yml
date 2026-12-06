@@ -120,6 +120,7 @@ equipe:
   cargo-membro: "&7Membro"
   sem-membros: "  &8Ninguém na equipe ainda. Chame um amigo!"
   resumo: "&7Membros: &b{membros}&8/&b{limite}  &8│  &7Visitas: {visitas}"
+  gerador: "&7Gerador de pedregulho: nível &b{nivel}&8/&b{maximo}"
   visitas-abertas: "&aabertas"
   visitas-trancadas: "&ctrancadas"
   botao-remover: "&c[✖]"
@@ -163,6 +164,18 @@ transferir:
   recebeu: "&6✦ &f{dono} &7passou a ilha para você. &fAgora você é o dono!"
   titulo: "&6&l★ A ilha é sua! ★"
   subtitulo: "&f{dono} &7passou a ilha para você"
+
+gerador:
+  raro: "&b✦ &fO gerador fez &b{bloco}&f!"
+  # Nomes dos blocos no aviso de bloco raro (chance de até 0,5%). Sem nome aqui, vai o nome do Bukkit.
+  nomes:
+    DIAMOND_ORE: "um diamante"
+    EMERALD_ORE: "uma esmeralda"
+    GOLD_ORE: "ouro"
+    LAPIS_ORE: "lápis-lazúli"
+    REDSTONE_ORE: "redstone"
+    IRON_ORE: "ferro"
+    COAL_ORE: "carvão"
 
 obsidiana:
   # Linhas do holograma (mod Kunftig) que aparece em cima da obsidiana.
@@ -251,6 +264,9 @@ admin:
   sem-ilha: "&f{jogador} &7não tem ilha."
   teleportado: "&7Você está na ilha de &f{dono}&7."
   nenhum-membro: "&8nenhum"
+  gerador: "&7O gerador da ilha de &f{dono} &7está no nível &b{nivel}&7 (máximo &b{maximo}&7)."
+  gerador-definido: "&a✔ &fGerador da ilha de &b{dono} &fagora no nível &b{nivel}&f."
+  gerador-nivel-invalido: "&7Use um nível de 1 a {maximo}."
   status:
     - "&8&m                                                                            "
     - "  &b&l✦ &f&lHoshiekyBlock &7v{versao}"

@@ -25,7 +25,7 @@ import com.akashic.hoshiekyblock.island.IslandService;
 public final class AdminCommand implements TabExecutor {
 
     public static final String PERMISSION = "hoshiekyblock.admin";
-    private static final List<String> SUBS = List.of("recarregar", "info", "ir", "status");
+    private static final List<String> SUBS = List.of("recarregar", "info", "ir", "gerador", "status");
 
     private final HoshiekyBlockPlugin plugin;
 
@@ -82,6 +82,36 @@ public final class AdminCommand implements TabExecutor {
                     msg.chat(sender, "teleporte.bloqueado");
                 }
             }
+            case "gerador", "generator" -> {
+                if (args.length < 2) {
+                    msg.chat(sender, "geral.uso", "uso", "/" + label + " gerador <jogador> [nível]");
+                    return true;
+                }
+                Island island = islandOf(args[1]);
+                if (island == null) {
+                    msg.chat(sender, "admin.sem-ilha", "jogador", args[1]);
+                    return true;
+                }
+                String max = String.valueOf(plugin.settings().generator().table().maxLevel());
+                if (args.length < 3) {
+                    msg.chat(sender, "admin.gerador", "dono", island.ownerName(), "nivel",
+                        String.valueOf(island.generatorLevel()), "maximo", max);
+                    return true;
+                }
+                int level;
+                try {
+                    level = Integer.parseInt(args[2]);
+                } catch (NumberFormatException e) {
+                    level = 0;
+                }
+                if (level < 1 || level > plugin.settings().generator().table().maxLevel()) {
+                    msg.chat(sender, "admin.gerador-nivel-invalido", "maximo", max);
+                    return true;
+                }
+                island.setGeneratorLevel(level);
+                plugin.storage().save(island);
+                msg.chat(sender, "admin.gerador-definido", "dono", island.ownerName(), "nivel", String.valueOf(level));
+            }
             case "status" -> {
                 for (String line : msg.lines("admin.status",
                     "versao", plugin.getDescription().getVersion(),
@@ -96,7 +126,7 @@ public final class AdminCommand implements TabExecutor {
                     sender.sendMessage(line);
                 }
             }
-            default -> msg.chat(sender, "geral.uso", "uso", "/" + label + " <recarregar|info|ir|status>");
+            default -> msg.chat(sender, "geral.uso", "uso", "/" + label + " <recarregar|info|ir|gerador|status>");
         }
         return true;
     }
@@ -158,7 +188,8 @@ public final class AdminCommand implements TabExecutor {
                     out.add(sub);
                 }
             }
-        } else if (args.length == 2 && (args[0].equalsIgnoreCase("info") || args[0].equalsIgnoreCase("ir"))) {
+        } else if (args.length == 2 && (args[0].equalsIgnoreCase("info") || args[0].equalsIgnoreCase("ir")
+            || args[0].equalsIgnoreCase("gerador"))) {
             String prefix = args[1].toLowerCase(Locale.ROOT);
             for (Player online : Bukkit.getOnlinePlayers()) {
                 if (online.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) {

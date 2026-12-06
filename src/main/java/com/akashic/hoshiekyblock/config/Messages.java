@@ -84,6 +84,11 @@ public final class Messages {
         }
     }
 
+    /** Whether the key has a text (on the server's file or in the jar's copy), without reporting it missing. */
+    public boolean has(String key) {
+        return file.isString(key) || defaults.isString(key);
+    }
+
     private String lookup(String key) {
         String value = file.getString(key);
         if (value != null) {

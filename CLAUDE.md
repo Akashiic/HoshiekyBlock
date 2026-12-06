@@ -38,6 +38,10 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   each water placement/flow and looks again two ticks later. The hologram is Kunftig's (`fx/Holograms`, optional, chat
   fallback). After a scoop the client also sends "use item" with the new lava bucket, so item use is refused for
   300 ms or the lava would be poured right back.
+* **Generator**: same trick as the obsidian (no hardening event): `GeneratorListener` watches the spot where lava
+  flows and the flowing lava next to flowing water, and on the next tick a spot that became cobblestone/stone is
+  rolled against `gerador.niveis` for the island's `generatorLevel` (saved as `gerador.nivel`). Crucible's
+  `Material.matchMaterial` needs the server (Cauldron API), so `GeneratorTable` tries `Material.valueOf` first.
 * A player who is dead cannot be teleported (`teleportNow` returns false); an island finished while its owner is
   dead makes them respawn on it.
 

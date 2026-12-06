@@ -30,6 +30,7 @@ equipe e volta para casa quando quiser.
 - ✉️ **Convites clicáveis**: quem é convidado recebe botões `[ ✔ ACEITAR ]` e `[ ✖ RECUSAR ]` no chat.
 - 🧑‍🤝‍🧑 **Jogar junto**: cada um tem a sua ilha e pode entrar na dos amigos; visitas a outras ilhas (que o dono
   pode trancar).
+- ⛏️ **Gerador de minérios**: o gerador de pedregulho às vezes faz um minério, melhor a cada nível da ilha.
 - 🌋 **Lava salva**: se a lava inicial vira obsidiana sem querer, um holograma avisa que um balde vazio a traz de
   volta.
 - 🌀 **Teleporte com carga**: alguns segundos parado, com boss bar e espiral de portal; andar ou levar dano cancela.
@@ -76,7 +77,7 @@ O modelo é um arquivo de texto (`modelos/padrao.yml`) que dá para editar: veja
 Atalhos: `/is`, e cada subcomando também aceita o nome em inglês (`create`, `home`, `add`, `remove`, `leave`...).
 
 **Para a staff** — `/hoshiekyblock` (ou `/hb`): `status`, `info <jogador>`, `ir <jogador>` (visitar a ilha de
-alguém) e `recarregar`.
+alguém), `gerador <jogador> [nível]` (ver ou mudar o nível do gerador) e `recarregar`.
 
 ## 🔑 Permissões
 
@@ -129,6 +130,9 @@ ilhas:
   limite-membros: 4    # além do dono
 teleporte:
   espera-segundos: 3
+gerador:
+  niveis:              # chance (%) de cada minério no lugar do pedregulho, por nível
+    1: {COAL_ORE: 3, IRON_ORE: 1}
 obsidiana:
   balde-devolve-lava: true   # balde vazio na obsidiana da ilha devolve a lava
   holograma: true            # holograma explicando isso quando a lava vira obsidiana
@@ -178,6 +182,7 @@ python3 scripts/render-ilha.py plugins/HoshiekyBlock/modelos/meu-modelo.yml prev
 | Removido ou saiu | Fumaça e uma linha de baixo descendo. |
 | Andou por aí | *Você entrou na ilha de Fulano* na action bar. |
 | Tentou mexer no que não é seu | Aviso na action bar e fumaça no bloco. |
+| Gerador fez um minério | Brilho no bloco; num minério raro (diamante, esmeralda), faíscas, duas notas e aviso na action bar para a equipe perto. |
 | Lava virou obsidiana | Holograma em cima da obsidiana, faíscas roxas e uma nota; com o balde vazio, a obsidiana derrete em lava e chamas. |
 | `/ilha transferir` | O novo dono recebe o título *A ilha é sua!* e uma fanfarra. |
 

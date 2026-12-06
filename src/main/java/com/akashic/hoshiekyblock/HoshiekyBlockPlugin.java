@@ -36,6 +36,7 @@ import com.akashic.hoshiekyblock.island.IslandRegistry;
 import com.akashic.hoshiekyblock.island.IslandService;
 import com.akashic.hoshiekyblock.island.IslandStorage;
 import com.akashic.hoshiekyblock.island.VisitService;
+import com.akashic.hoshiekyblock.listener.GeneratorListener;
 import com.akashic.hoshiekyblock.listener.ObsidianListener;
 import com.akashic.hoshiekyblock.listener.PlayerListener;
 import com.akashic.hoshiekyblock.listener.ProtectionListener;
@@ -132,6 +133,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new VisitGuard(this), this);
         obsidian = new ObsidianListener(this);
         getServer().getPluginManager().registerEvents(obsidian, this);
+        getServer().getPluginManager().registerEvents(new GeneratorListener(this), this);
 
         // Multiverse enables after this plugin (loadbefore); register the world once every plugin is up.
         if (settings.registerInMultiverse()) {

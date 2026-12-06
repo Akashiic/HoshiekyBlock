@@ -35,6 +35,7 @@ public final class IslandCodec {
         yaml.set("casa.yaw", (double) home.yaw());
         yaml.set("casa.pitch", (double) home.pitch());
         yaml.set("visitas-trancadas", island.locked());
+        yaml.set("gerador.nivel", island.generatorLevel());
         return yaml.saveToString();
     }
 
@@ -64,6 +65,7 @@ public final class IslandCodec {
             throw new IllegalArgumentException("a célula gravada não corresponde ao índice " + index);
         }
         island.setLocked(yaml.getBoolean("visitas-trancadas", false));
+        island.setGeneratorLevel(Math.max(1, yaml.getInt("gerador.nivel", 1)));
         ConfigurationSection members = yaml.getConfigurationSection("membros");
         if (members != null) {
             for (String key : members.getKeys(false)) {

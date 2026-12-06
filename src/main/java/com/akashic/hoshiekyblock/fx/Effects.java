@@ -264,6 +264,27 @@ public final class Effects {
         });
     }
 
+    /** The generator made an ore: a glint where it appeared, bigger for a rare one. */
+    public void oreGenerated(Location blockCorner, boolean rare) {
+        Location center = blockCorner.clone().add(0.5, 0.5, 0.5);
+        particles.spawn(FxParticle.CRIT_MAGIC, center, rare ? 14 : 5, 0.4, 0.4, 0.4, 0.05);
+        if (rare) {
+            for (double[] v : Shapes.sphere(16)) {
+                particles.point(FxParticle.FIREWORK, center.clone().add(v[0] * 0.8, v[1] * 0.8, v[2] * 0.8));
+            }
+        }
+    }
+
+    /** A rare ore near a team player: a bright two-note ping. */
+    public void rareOre(Player player) {
+        sounds.play(player, Sound.NOTE_PLING, 0.8f, Shapes.notePitch(18));
+        later(3, () -> {
+            if (player.isOnline()) {
+                sounds.play(player, Sound.NOTE_PLING, 0.8f, Shapes.notePitch(24));
+            }
+        });
+    }
+
     private void later(long ticks, Runnable action) {
         if (ticks <= 0) {
             action.run();

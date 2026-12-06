@@ -35,6 +35,9 @@ class IslandCodecTest {
 
         island.setLocked(true);
         assertTrue(IslandCodec.decode(IslandCodec.encode(island)).locked(), "visits lock kept");
+        assertEquals(1, back.generatorLevel());
+        island.setGeneratorLevel(3);
+        assertEquals(3, IslandCodec.decode(IslandCodec.encode(island)).generatorLevel(), "generator level kept");
     }
 
     @Test

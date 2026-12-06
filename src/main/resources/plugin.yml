@@ -15,7 +15,7 @@ commands:
     aliases: [is, ilhas, island]
   hoshiekyblock:
     description: Administração do HoshiekyBlock.
-    usage: "/<command> [recarregar|info|ir|status]"
+    usage: "/<command> [recarregar|info|ir|gerador|status]"
     aliases: [hb, hoshieky]
 
 permissions:
@@ -26,7 +26,7 @@ permissions:
     description: Teleportar para a ilha sem os segundos de espera.
     default: false
   hoshiekyblock.admin:
-    description: Usar o /hoshiekyblock (recarregar, info, ir, status).
+    description: Usar o /hoshiekyblock (recarregar, info, ir, gerador, status).
     default: op
   hoshiekyblock.admin.visitar:
     description: Visitar ilhas trancadas (e não ser tirado delas).

@@ -24,6 +24,7 @@ public final class Island {
     private final Map<UUID, String> members = new LinkedHashMap<>();
     private HomePoint home;
     private boolean locked;
+    private int generatorLevel = 1;
 
     public Island(UUID id, long index, UUID owner, String ownerName, HomePoint home, long createdAt) {
         this.id = Objects.requireNonNull(id, "id");
@@ -139,6 +140,18 @@ public final class Island {
 
     public void setLocked(boolean locked) {
         this.locked = locked;
+    }
+
+    /** Level of the island's cobblestone generator (1 at first; missions raise it). */
+    public int generatorLevel() {
+        return generatorLevel;
+    }
+
+    public void setGeneratorLevel(int level) {
+        if (level < 1) {
+            throw new IllegalArgumentException("o nível do gerador começa em 1: " + level);
+        }
+        this.generatorLevel = level;
     }
 
     /** The member becomes the owner; the old owner stays on as the last member. */

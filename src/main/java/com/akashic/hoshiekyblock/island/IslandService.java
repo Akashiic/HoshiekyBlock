@@ -527,6 +527,9 @@ public final class IslandService {
             "membros", String.valueOf(island.members().size()),
             "limite", String.valueOf(plugin.settings().memberLimit()),
             "visitas", msg().text(island.locked() ? "equipe.visitas-trancadas" : "equipe.visitas-abertas"))));
+        player.sendMessage(ChatCenter.center(msg().text("equipe.gerador", "nivel",
+            String.valueOf(island.generatorLevel()), "maximo",
+            String.valueOf(plugin.settings().generator().table().maxLevel()))));
         if (owner) {
             player.spigot().sendMessage(Components.join(Components.legacy("   "),
                 Components.button(msg().text("equipe.botao-convidar"), msg().text("equipe.dica-convidar"),
