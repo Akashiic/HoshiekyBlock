@@ -17,7 +17,7 @@
 etapas:
   1:
     nome: "Primeiros Passos"
-    descricao: "Madeira, pedra e fogo: o básico da vida no céu."
+    descricao: "O básico da vida no céu. Termine para abrir o Ex Nihilo!"
     gerador: 2
     missoes:
       madeira:
@@ -61,7 +61,7 @@ etapas:
 
   2:
     nome: "Fazendeiro"
-    descricao: "Comida sobrando e uma ilha que cresce."
+    descricao: "Comida sobrando. Termine para abrir o cadinho do Ex Nihilo."
     gerador: 3
     missoes:
       trigo:
@@ -104,7 +104,7 @@ etapas:
 
   3:
     nome: "Minerador"
-    descricao: "Minérios melhores no gerador. Termine para liberar o Ex Nihilo!"
+    descricao: "Minérios melhores. Termine para abrir o Ex Compressum."
     gerador: 4
     missoes:
       ferro:
@@ -146,7 +146,7 @@ etapas:
 
   4:
     nome: "Mestre da Ilha"
-    descricao: "Prove que a sua ilha é das grandes."
+    descricao: "Prove que a sua ilha é das grandes e abra a automação."
     missoes:
       diamante:
         nome: "Brilho Raro"
@@ -186,30 +186,32 @@ etapas:
 
 # Crafts travados até a ilha terminar uma etapa (item: número da etapa). Só valem no mundo das ilhas.
 # Um item sem data trava todas as variações. Mod ausente: o console avisa uma vez e ignora os itens dele.
-# Aqui o Ex Nihilo e a família dele só abrem ao terminar a etapa 3, quando o gerador chega ao nível 4.
 # A staff com hoshiekyblock.admin.crafts fabrica tudo.
+# O Ex Nihilo abre aos poucos, junto com as etapas:
+#   1 Primeiros Passos -> o básico de madeira: barril, cajado, peneira, malha e martelos de madeira e pedra
+#   2 Fazendeiro       -> cadinho (lava e água sem fim), barril de pedra, martelos de ferro e ouro, cajado de osso
+#   3 Minerador        -> martelo de diamante e o Ex Compressum manual (peneira pesada, martelos comprimidos...)
+#   4 Mestre da Ilha   -> automação, RF, magia e o Nether (bonecas, peneiras e martelos automáticos, Ex Astris)
 travas:
-  # Ex Nihilo 1.38
-  "exnihilo:sifting_table": 3
-  "exnihilo:mesh": 3
-  "exnihilo:barrel": 3
-  "exnihilo:barrel_stone": 3
-  "exnihilo:crucible_unfired": 3
-  "exnihilo:crucible": 3
-  "exnihilo:porcelain": 3
-  "exnihilo:crook": 3
-  "exnihilo:crook_bone": 3
-  "exnihilo:hammer_wood": 3
-  "exnihilo:hammer_stone": 3
-  "exnihilo:hammer_iron": 3
-  "exnihilo:hammer_gold": 3
+  # Etapa 1: o começo do Ex Nihilo
+  "exnihilo:barrel": 1
+  "exnihilo:crook": 1
+  "exnihilo:sifting_table": 1
+  "exnihilo:mesh": 1
+  "exnihilo:hammer_wood": 1
+  "exnihilo:hammer_stone": 1
+  # Etapa 2: cadinho e ferramentas melhores
+  "exnihilo:crucible_unfired": 2
+  "exnihilo:crucible": 2
+  "exnihilo:porcelain": 2
+  "exnihilo:barrel_stone": 2
+  "exnihilo:crook_bone": 2
+  "exnihilo:hammer_iron": 2
+  "exnihilo:hammer_gold": 2
+  # Etapa 3: diamante e Ex Compressum manual
   "exnihilo:hammer_diamond": 3
-  "exnihilo:doll": 3
-  "exnihilo:doll_angry": 3
-  "exnihilo:doll_creepy": 3
   "exnihilo:bee_trap": 3
   "exnihilo:bee_trap_treated": 3
-  # Ex Compressum 1.2.0
   "excompressum:heavySieve": 3
   "excompressum:heavySilkMesh": 3
   "excompressum:woodenCrucible": 3
@@ -219,32 +221,36 @@ travas:
   "excompressum:compressedHammerIron": 3
   "excompressum:compressedHammerGold": 3
   "excompressum:compressedHammerDiamond": 3
-  "excompressum:doubleCompressedDiamondHammer": 3
   "excompressum:compressedCrook": 3
   "excompressum:chickenStick": 3
   "excompressum:bait": 3
-  "excompressum:batZapper": 3
-  "excompressum:oreSmasher": 3
-  "excompressum:autoSieve": 3
-  "excompressum:autoHeavySieve": 3
-  "excompressum:autoHammer": 3
-  "excompressum:autoCompressedHammer": 3
-  "excompressum:autoCompressor": 3
-  "excompressum:manaSieve": 3
+  # Etapa 4: automação, RF, magia e o Nether
+  "exnihilo:doll": 4
+  "exnihilo:doll_angry": 4
+  "exnihilo:doll_creepy": 4
+  "excompressum:doubleCompressedDiamondHammer": 4
+  "excompressum:batZapper": 4
+  "excompressum:oreSmasher": 4
+  "excompressum:autoSieve": 4
+  "excompressum:autoHeavySieve": 4
+  "excompressum:autoHammer": 4
+  "excompressum:autoCompressedHammer": 4
+  "excompressum:autoCompressor": 4
+  "excompressum:manaSieve": 4
   # Ex Astris 1.16
-  "exastris:sieve_automatic": 3
-  "exastris:hammer_automatic": 3
-  "exastris:SieveUpgradeItem": 3
-  "exastris:barrel_thaumium": 3
-  "exastris:hammer_thaumium": 3
-  "exastris:hammer_rf": 3
-  "exastris:crook_rf": 3
-  "exastris:manaHammer": 3
-  "exastris:doll_thaumic": 3
-  "exastris:doll_freezing": 3
-  "exastris:bee_trap_infused": 3
-  "exastris:endcake": 3
-  "exastris:strongly_compressed_stone": 3
-  "exastris:strongly_compressed_stone3": 3
-  "exastris:uncharged_netherstar": 3
-  "exastris:eldritch_spawner": 3
+  "exastris:sieve_automatic": 4
+  "exastris:hammer_automatic": 4
+  "exastris:SieveUpgradeItem": 4
+  "exastris:barrel_thaumium": 4
+  "exastris:hammer_thaumium": 4
+  "exastris:hammer_rf": 4
+  "exastris:crook_rf": 4
+  "exastris:manaHammer": 4
+  "exastris:doll_thaumic": 4
+  "exastris:doll_freezing": 4
+  "exastris:bee_trap_infused": 4
+  "exastris:endcake": 4
+  "exastris:strongly_compressed_stone": 4
+  "exastris:strongly_compressed_stone3": 4
+  "exastris:uncharged_netherstar": 4
+  "exastris:eldritch_spawner": 4

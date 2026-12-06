@@ -163,7 +163,8 @@ travas:
   "exnihilo:sifting_table": 3
 ```
 
-O `missoes.yml` de fábrica trava o Ex Nihilo, o Ex Compressum e o Ex Astris até a etapa 3 (gerador nível 4). Para
+O `missoes.yml` de fábrica abre o Ex Nihilo aos poucos: o básico de madeira na etapa 1, o cadinho na 2, o Ex Compressum
+manual na 3 e a automação (Ex Astris, peneiras automáticas, bonecas) na 4. Para
 que eles não existam nos mundos normais, há uma configuração pronta do MirrorProgress em
 [`extras/mirrorprogress`](extras/mirrorprogress/LEIA-ME.md).
 

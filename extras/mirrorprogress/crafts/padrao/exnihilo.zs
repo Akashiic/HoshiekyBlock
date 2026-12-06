@@ -1,6 +1,6 @@
 // MirrorProgress ✦ Ex Nihilo e família só no SkyBlock
 // Vale só nos mundos do grupo "padrao": aqui nada do Ex Nihilo, Ex Compressum e Ex Astris pode ser fabricado.
-// No grupo "skyblock" as receitas continuam normais (o HoshiekyBlock libera na etapa 3 das missões).
+// No grupo "skyblock" as receitas continuam normais (o HoshiekyBlock libera aos poucos, etapa por etapa).
 // O ":*" pega todas as variações do item (peneiras de cada madeira, blocos comprimidos...).
 // Copie para plugins/MirrorProgress/crafts/padrao/ e use /mp recarregar.
 

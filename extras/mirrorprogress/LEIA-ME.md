@@ -12,5 +12,5 @@ Os crafts por grupo precisam do MirrorProgress com o commit `d79ba5d` (branch `c
    `"&cIsso não funciona neste mundo."` (a frase de fábrica fala de itens compartilhados).
 4. `/mp recarregar` e veja o console: um item que o servidor não conhece aparece lá. Apague só essa linha.
 
-No SkyBlock, o HoshiekyBlock segura os mesmos itens até a ilha terminar a etapa 3 das missões (gerador nível 4):
-seção `travas` do `missoes.yml`.
+No SkyBlock, o HoshiekyBlock abre esses itens aos poucos, conforme a ilha termina as etapas das missões (seção
+`travas` do `missoes.yml`): o básico na etapa 1, o cadinho na 2, o Ex Compressum na 3 e a automação na 4.
