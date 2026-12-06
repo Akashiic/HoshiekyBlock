@@ -14,9 +14,11 @@ import org.bukkit.inventory.PlayerInventory;
 
 import com.akashic.hoshiekyblock.HoshiekyBlockPlugin;
 import com.akashic.hoshiekyblock.config.Messages;
+import com.akashic.hoshiekyblock.generator.GeneratorTable;
 import com.akashic.hoshiekyblock.island.Island;
 import com.akashic.hoshiekyblock.text.ChatCenter;
 import com.akashic.hoshiekyblock.text.Components;
+import com.akashic.hoshiekyblock.text.Text;
 
 import net.md_5.bungee.api.chat.BaseComponent;
 
@@ -31,12 +33,19 @@ public final class MissionService {
     static final int BAR_SQUARES = 20;
 
     /** Crafts named one by one when a stage opens them. */
-    static final int LISTED_CRAFTS = 5;
+    static final int LISTED_CRAFTS = 6;
 
     private final HoshiekyBlockPlugin plugin;
+    private final ReadyWatcher watcher;
 
     public MissionService(HoshiekyBlockPlugin plugin) {
         this.plugin = plugin;
+        this.watcher = new ReadyWatcher(plugin, this);
+    }
+
+    /** Tells players when what they carry finishes a mission; registered as a listener by the plugin. */
+    public ReadyWatcher watcher() {
+        return watcher;
     }
 
     private Messages msg() {
@@ -62,6 +71,10 @@ public final class MissionService {
 
     // ---------------------------------------------------------------- the panel
 
+    /** Where a mission row starts and where its progress column ends, in pixels (the 320px chat). */
+    static final int ROW_LEFT = 16;
+    static final int ROW_RIGHT = ChatCenter.LIMIT - 16;
+
     public void show(Player player) {
         Island island = islandFor(player);
         if (island == null) {
@@ -86,55 +99,136 @@ public final class MissionService {
             }
         }
         player.sendMessage(msg().text("ajuda.linha"));
-        player.sendMessage(ChatCenter.center(msg().text("missoes.titulo", "dono", island.ownerName())));
-        player.sendMessage(ChatCenter.center(bar(done, total)));
+        centered(player, msg().text("missoes.titulo"));
+        String status = msg().text("missoes.status", "dono", island.ownerName(), "nivel",
+            String.valueOf(island.generatorLevel()));
+        player.spigot().sendMessage(Components.join(
+            Components.legacy(" ".repeat(ChatCenter.centerPadding(status))),
+            Components.button(status, generatorHover(island.generatorLevel()), "/ilha missoes", true)));
+        centered(player, bar(done, total));
         player.sendMessage("");
         if (current >= book.stages().size()) {
             for (String line : msg().lines("missoes.todas-feitas")) {
-                player.sendMessage(ChatCenter.center(line));
+                centered(player, line);
             }
         } else {
             MissionBook.Stage stage = book.stages().get(current);
-            player.sendMessage(ChatCenter.center(msg().text("missoes.etapa", "numero", String.valueOf(current + 1),
-                "total", String.valueOf(book.stages().size()), "nome", stage.name())));
+            centered(player, msg().text("missoes.etapa", "numero", String.valueOf(current + 1), "total",
+                String.valueOf(book.stages().size()), "nome", stage.name()));
             if (!stage.description().isEmpty()) {
-                player.sendMessage(ChatCenter.center(msg().text("missoes.etapa-descricao", "descricao",
-                    stage.description())));
+                centered(player, msg().text("missoes.etapa-descricao", "descricao", stage.description()));
             }
             player.sendMessage("");
             for (MissionBook.Mission mission : stage.missions()) {
                 player.spigot().sendMessage(missionLine(player, island, mission));
             }
             player.sendMessage("");
-            if (stage.generatorLevel() > island.generatorLevel()) {
-                player.sendMessage(ChatCenter.center(msg().text("missoes.premio-etapa", "nivel",
-                    String.valueOf(stage.generatorLevel()))));
+            String prize = stagePrize(island, book, stage);
+            if (!prize.isEmpty()) {
+                centered(player, msg().text("missoes.premio-etapa", "premios", prize));
             }
         }
-        player.sendMessage(ChatCenter.center(msg().text("missoes.rodape")));
+        centered(player, msg().text("missoes.rodape"));
         player.sendMessage(msg().text("ajuda.linha"));
         plugin.effects().sounds().play(player, Sound.CLICK, 0.4f, 1.6f);
     }
 
-    private String bar(int done, int total) {
-        int full = total == 0 ? BAR_SQUARES : Math.round(BAR_SQUARES * done / (float) total);
-        return msg().text("missoes.barra", "cheia", "■".repeat(full), "vazia", "■".repeat(BAR_SQUARES - full),
-            "feitas", String.valueOf(done), "total", String.valueOf(total));
+    /** Sends the text centered, on as many rows as it needs to never wrap in the client. */
+    private static void centered(Player player, String text) {
+        for (String row : ChatCenter.wrapWords(text, ChatCenter.LIMIT - 24)) {
+            player.sendMessage(ChatCenter.center(row));
+        }
     }
 
-    private BaseComponent[] missionLine(Player player, Island island, MissionBook.Mission mission) {
-        if (island.missionsDone().contains(mission.id())) {
-            return Components.button(msg().text("missoes.linha-feita", "nome", mission.name()),
-                msg().text("missoes.dica-feita", "descricao", mission.description()), "/ilha missoes", true);
+    private String bar(int done, int total) {
+        int full = total == 0 ? BAR_SQUARES : Math.round(BAR_SQUARES * done / (float) total);
+        return msg().text("missoes.barra", "cheia", "\u25a0".repeat(full), "vazia",
+            "\u25a0".repeat(BAR_SQUARES - full), "feitas", String.valueOf(done), "total", String.valueOf(total));
+    }
+
+    /** Tooltip of the status line: the generator's chances at this level and what the next level adds. */
+    private String generatorHover(int level) {
+        GeneratorTable table = plugin.settings().generator().table();
+        StringBuilder hover = new StringBuilder(msg().text("missoes.gerador-titulo", "nivel", String.valueOf(level),
+            "maximo", String.valueOf(table.maxLevel())));
+        List<GeneratorTable.Drop> drops = table.drops(level);
+        for (GeneratorTable.Drop drop : drops) {
+            hover.append('\n').append(msg().text("missoes.gerador-linha", "minerio", oreName(drop.block()),
+                "chance", percent(drop.chance())));
         }
-        boolean ready = missing(player.getInventory(), mission).isEmpty();
+        hover.append('\n').append(msg().text("missoes.gerador-resto"));
+        if (level < table.maxLevel()) {
+            List<String> added = new ArrayList<>();
+            java.util.Set<String> now = new java.util.HashSet<>();
+            for (GeneratorTable.Drop drop : drops) {
+                now.add(drop.block().key());
+            }
+            for (GeneratorTable.Drop drop : table.drops(level + 1)) {
+                if (!now.contains(drop.block().key())) {
+                    added.add(oreName(drop.block()));
+                }
+            }
+            hover.append('\n').append('\n').append(msg().text(added.isEmpty() ? "missoes.gerador-proximo-mais"
+                : "missoes.gerador-proximo", "nivel", String.valueOf(level + 1), "minerios",
+                String.join(msg().text("missoes.separador"), added)));
+        }
+        return hover.toString();
+    }
+
+    private String oreName(GeneratorTable.Block block) {
+        String key = "missoes.minerios." + block.key();
+        return msg().has(key) ? msg().text(key)
+            : block.material().name().toLowerCase(Locale.ROOT).replace('_', ' ');
+    }
+
+    /** {@code 2,5%}, {@code 3%}, {@code 0,15%}: Brazilian decimals, no trailing zeros. */
+    static String percent(double chance) {
+        String text = java.math.BigDecimal.valueOf(chance).setScale(2, java.math.RoundingMode.HALF_UP)
+            .stripTrailingZeros().toPlainString();
+        return text.replace('.', ',') + "%";
+    }
+
+    /** What finishing the stage gives: a higher generator and the crafts it opens. */
+    private String stagePrize(Island island, MissionBook book, MissionBook.Stage stage) {
+        List<String> parts = new ArrayList<>();
+        if (stage.generatorLevel() > island.generatorLevel()) {
+            parts.add(msg().text("missoes.premio-gerador", "nivel", String.valueOf(stage.generatorLevel())));
+        }
+        int crafts = book.locksOf(stage.number()).size();
+        if (crafts > 0) {
+            parts.add(msg().text("missoes.premio-crafts", "quantidade", String.valueOf(crafts)));
+        }
+        return String.join(msg().text("missoes.premio-separador"), parts);
+    }
+
+    /**
+     * One row of the panel: a mark and the name on the left, the progress lined up on the right; the whole row is a
+     * button whose tooltip lists the items and the reward.
+     */
+    private BaseComponent[] missionLine(Player player, Island island, MissionBook.Mission mission) {
+        boolean finished = island.missionsDone().contains(mission.id());
+        PlayerInventory inventory = player.getInventory();
+        boolean ready = !finished && missing(inventory, mission).isEmpty();
+        String left = msg().text(finished ? "missoes.linha-feita" : ready ? "missoes.linha-pronta" : "missoes.linha",
+            "nome", mission.name());
+        String right = finished ? msg().text("missoes.progresso-feita")
+            : ready ? msg().text("missoes.progresso-pronta") : progress(inventory, mission);
+        int leftEnd = ROW_LEFT + ChatCenter.width(left);
+        // §r before the padding: a struck-through or underlined name must not run on through the spaces.
+        String row = ChatCenter.padTo(0, ROW_LEFT) + left + Text.SECTION + "r"
+            + ChatCenter.padTo(leftEnd, ROW_RIGHT - ChatCenter.width(right)) + right;
+
         StringBuilder hover = new StringBuilder(msg().text("missoes.dica-titulo", "nome", mission.name()));
         if (!mission.description().isEmpty()) {
             hover.append('\n').append(msg().text("missoes.dica-descricao", "descricao", mission.description()));
         }
+        if (finished) {
+            hover.append('\n').append('\n').append(msg().text("missoes.dica-feita"));
+            return Components.button(row, hover.toString(), "/ilha missoes", true);
+        }
         hover.append('\n').append('\n').append(msg().text(mission.keep() ? "missoes.dica-ter" : "missoes.dica-entregar"));
         for (MissionBook.Amount amount : mission.deliver()) {
-            int have = count(player.getInventory(), amount.item());
+            int have = count(inventory, amount.item());
             hover.append('\n').append(msg().text(have >= amount.amount() ? "missoes.item-ok" : "missoes.item-falta",
                 "quantidade", String.valueOf(amount.amount()), "item", itemName(amount.item()), "tem",
                 String.valueOf(Math.min(have, amount.amount()))));
@@ -144,8 +238,40 @@ public final class MissionService {
             hover.append('\n').append('\n').append(msg().text("missoes.dica-recompensa")).append('\n').append(reward);
         }
         hover.append('\n').append('\n').append(msg().text(ready ? "missoes.dica-clique" : "missoes.dica-faltando"));
-        return Components.button(msg().text(ready ? "missoes.linha-pronta" : "missoes.linha", "nome", mission.name(),
-            "descricao", mission.description()), hover.toString(), "/ilha missoes " + mission.id(), true);
+        return Components.button(row, hover.toString(), "/ilha missoes " + mission.id(), true);
+    }
+
+    /** {@code 12/64} for one item, {@code 1/3 itens} when the mission asks for several. */
+    private String progress(PlayerInventory inventory, MissionBook.Mission mission) {
+        if (mission.deliver().size() == 1) {
+            MissionBook.Amount only = mission.deliver().get(0);
+            return msg().text("missoes.progresso", "tem", String.valueOf(Math.min(count(inventory, only.item()),
+                only.amount())), "precisa", String.valueOf(only.amount()));
+        }
+        int ok = 0;
+        for (MissionBook.Amount amount : mission.deliver()) {
+            if (count(inventory, amount.item()) >= amount.amount()) {
+                ok++;
+            }
+        }
+        return msg().text("missoes.progresso-itens", "tem", String.valueOf(ok), "precisa",
+            String.valueOf(mission.deliver().size()));
+    }
+
+    /** The missions of the island's current stage that the player could hand in right now. */
+    public List<MissionBook.Mission> readyMissions(Player player, Island island) {
+        MissionBook book = book();
+        int current = book.currentIndex(island.missionsDone());
+        List<MissionBook.Mission> out = new ArrayList<>();
+        if (current >= book.stages().size()) {
+            return out;
+        }
+        for (MissionBook.Mission mission : book.stages().get(current).missions()) {
+            if (!island.missionsDone().contains(mission.id()) && missing(player.getInventory(), mission).isEmpty()) {
+                out.add(mission);
+            }
+        }
+        return out;
     }
 
     private String rewardText(MissionBook.Reward reward) {
@@ -196,19 +322,19 @@ public final class MissionService {
         int stageIndex = book.stageIndexOf(mission.id());
         int current = book.currentIndex(island.missionsDone());
         if (stageIndex > current) {
-            msg().chat(player, "missoes.bloqueada", "nome", mission.name(), "etapa",
-                book.stages().get(current).name());
+            msg().chat(player, "missoes.bloqueada", "nome", mission.name(), "numero",
+                String.valueOf(stageIndex + 1));
             plugin.effects().error(player);
             return;
         }
         PlayerInventory inventory = player.getInventory();
-        List<String> lacking = new ArrayList<>();
-        for (MissionBook.Amount amount : missing(inventory, mission)) {
-            lacking.add(msg().text("missoes.falta-item", "quantidade", String.valueOf(amount.amount()
-                - count(inventory, amount.item())), "item", itemName(amount.item())));
-        }
+        List<MissionBook.Amount> lacking = missing(inventory, mission);
         if (!lacking.isEmpty()) {
-            msg().chat(player, "missoes.faltam", "itens", String.join(msg().text("missoes.separador"), lacking));
+            msg().chat(player, "missoes.faltam", "nome", mission.name());
+            for (MissionBook.Amount amount : lacking) {
+                player.sendMessage(msg().text("missoes.falta-item", "quantidade", String.valueOf(amount.amount()
+                    - count(inventory, amount.item())), "item", itemName(amount.item())));
+            }
             plugin.effects().error(player);
             return;
         }
@@ -224,6 +350,7 @@ public final class MissionService {
             + island.index() + ".");
 
         msg().chat(player, "missoes.completa", "nome", mission.name());
+        plugin.hud().actionBar(player, msg().text("missoes.completa-barra", "nome", mission.name()), false);
         String reward = rewardText(mission.reward());
         if (!reward.isEmpty()) {
             for (String line : reward.split("\n")) {
@@ -255,6 +382,7 @@ public final class MissionService {
             plugin.storage().save(island);
         }
         MissionBook.Stage next = index + 1 < book.stages().size() ? book.stages().get(index + 1) : null;
+        List<MissionBook.CraftLock> opened = book.locksOf(stage.number());
         for (UUID teammate : team(island)) {
             Player online = Bukkit.getPlayer(teammate);
             if (online == null) {
@@ -262,22 +390,22 @@ public final class MissionService {
             }
             plugin.hud().title(online, msg().text("missoes.titulo-etapa"), msg().text("missoes.subtitulo-etapa",
                 "nome", stage.name()), 10, 70, 20);
-            msg().chat(online, "missoes.etapa-concluida", "nome", stage.name());
+            // A small centered card in the chat, so the moment stays there after the title fades.
+            online.sendMessage(msg().text("ajuda.linha"));
+            centered(online, msg().text("missoes.etapa-concluida", "nome", stage.name()));
             if (raised) {
-                msg().chat(online, "missoes.gerador-subiu", "nivel", String.valueOf(stage.generatorLevel()));
+                centered(online, msg().text("missoes.gerador-subiu", "nivel", String.valueOf(stage.generatorLevel())));
             }
-            if (next != null) {
-                msg().chat(online, "missoes.proxima-etapa", "nome", next.name());
-            } else {
-                msg().chat(online, "missoes.ultima-etapa");
-            }
-            List<MissionBook.CraftLock> opened = book.locksOf(stage.number());
             if (!opened.isEmpty()) {
-                msg().chat(online, "missoes.crafts-liberados", "itens", craftList(opened));
+                centered(online, msg().text("missoes.crafts-liberados", "itens", craftList(opened)));
             }
-            online.spigot().sendMessage(Components.join(Components.legacy("   "),
-                Components.button(msg().text("missoes.botao-ver"), msg().text("missoes.dica-ver"), "/ilha missoes",
-                    true)));
+            centered(online, next != null ? msg().text("missoes.proxima-etapa", "nome", next.name())
+                : msg().text("missoes.ultima-etapa"));
+            String button = msg().text("missoes.botao-ver");
+            online.spigot().sendMessage(Components.join(
+                Components.legacy(" ".repeat(ChatCenter.centerPadding(button))),
+                Components.button(button, msg().text("missoes.dica-ver"), "/ilha missoes", true)));
+            online.sendMessage(msg().text("ajuda.linha"));
             plugin.effects().memberJoined(online);
         }
     }

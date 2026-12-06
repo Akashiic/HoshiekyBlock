@@ -67,7 +67,7 @@ O modelo é um arquivo de texto (`modelos/padrao.yml`) que dá para editar: veja
 | `/ilha criar` | Cria a sua ilha. |
 | `/ilha casa [dono]` | Leva você para a sua ilha, ou para a de um amigo com o nome dele (fique parado alguns segundos). |
 | `/ilha equipe [dono]` | Mostra a equipe: o dono, os membros, quem está online e se as visitas estão abertas. |
-| `/ilha missoes` | Mostra as missões da etapa atual; clique numa missão (ou `/ilha missoes <id>`) para entregar os itens. |
+| `/ilha missoes` | Painel da etapa atual: o progresso de cada missão, o que falta (mouse em cima) e as chances do gerador; clique numa missão para entregar. |
 | `/ilha visitar <jogador>` | Vai até a ilha de outro jogador só para olhar (visitantes não mexem em nada). |
 | `/ilha adicionar <jogador>` | Convida um jogador online para a equipe (mesmo que ele já tenha a ilha dele). |
 | `/ilha remover <jogador>` | Tira um membro da equipe (só o dono). |
@@ -209,8 +209,9 @@ python3 scripts/render-ilha.py plugins/HoshiekyBlock/modelos/meu-modelo.yml prev
 | Tentou mexer no que não é seu | Aviso na action bar e fumaça no bloco. |
 | Gerador fez um minério | Brilho no bloco; num minério raro (diamante, esmeralda), faíscas, duas notas e aviso na action bar para a equipe perto. |
 | Lava virou obsidiana | Holograma em cima da obsidiana, faíscas roxas e uma nota; com o balde vazio, a obsidiana derrete em lava e chamas. |
-| Missão completa | Acorde de notas e anel de faíscas verdes; a equipe online recebe um aviso. |
-| Etapa completa | Título *Etapa completa* para a equipe toda, fanfarra, aviso do novo nível do gerador e dos crafts liberados. |
+| Juntou os itens de uma missão | Aviso no chat com botão `[entregar]`, na action bar e um som (uma vez por missão). |
+| Missão completa | Acorde de notas, anel de faíscas verdes e aviso na action bar; a equipe online recebe um aviso. |
+| Etapa completa | Título *Etapa completa* para a equipe toda, fanfarra e um cartão centralizado no chat com o novo nível do gerador e os crafts liberados. |
 | Craft travado | O resultado não aparece e a action bar diz em que etapa ele abre. |
 | `/ilha transferir` | O novo dono recebe o título *A ilha é sua!* e uma fanfarra. |
 

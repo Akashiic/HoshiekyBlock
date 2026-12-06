@@ -61,3 +61,6 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   explains the test server (libraries from raw.githubusercontent, `.md5` files, lwjgl3ify + omniconfig, peaceful).
 * `scripts/render-ilha.py` draws a model as an isometric PNG (`docs/ilha-padrao.png`).
 * Every player-facing text lives in `mensagens.yml`; keys missing on a server fall back to the jar's copy.
+* **Chat layout** (`text/ChatCenter`): glyph widths measured from the 1.7.10 client (the same table as MirrorProgress's
+  `ChatFont`), for the default 320px chat. `Messages#chat` breaks a message that is too wide between words, the next
+  rows lined up after the prefix. `ChatLayoutTest` fails when a mission or generator text no longer fits.
