@@ -32,6 +32,18 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   `CreationSequence#place` puts the model's data back after `setTypeIdAndData`. Grass under a log turns to dirt by
   itself; the default model already has dirt there.
 * **Teams**: a player owns at most one island and can also be a member of any number of others (`IslandRegistry#owned` / `#memberships`), so friends play together without giving up their own. `/ilha casa` and `/ilha sair` take an optional owner name and show buttons when the choice is ambiguous.
+* **Nether and End** (`world/Dimension`, `island/DimensionService`, `listener/PortalListener`): void worlds named
+  `<island world>/dimensions/nether|the_end` (Crucible accepts the nested name; it numbers the dimensions itself,
+  e.g. 7 and 8, never -1/1). An island's nether/end island is built the first time someone crosses, at the same x/z
+  (`dimensoes.construidas`), from `modelos/nether.yml`/`end.yml`; each opens at a mission stage
+  (`dimensoes.<d>.etapa`). Vanilla portals are cancelled in these worlds and the plugin routes players itself.
+  Production has `allowNetherPortal: false`, so `PortalListener` lights the obsidian frame itself, and fills the end
+  frame when the 12th eye goes in. End portal blocks remove themselves outside dimension 0 unless the static
+  `BlockEndPortal.field_149948_a` is true while placing (`world/EndPortals`, reflection).
+  Forge unloads a nether/end world nobody is in (`DimensionManager.shouldLoadSpawn` is false for those providers
+  when `keepSpawnInMemory` is off, as on production); the old `World` then makes Crucible build an empty
+  `DIM<id>` world in the main world folder. `IslandWorld#world()` loads it back by name, and worlds are compared by
+  name (`IslandWorld#is`). Both dimension worlds also need to be in GriefPreventionPlus `DisabledWorlds`.
 * **Visits**: `Island#locked` (saved as `visitas-trancadas`) closes an island to non-team players; `VisitGuard`
   cancels moves and teleports into it, and locking sends the visitors on it to the spawn.
 * **Obsidian**: 1.7.10 fires no event when lava hardens, so `ObsidianListener` remembers the lava sources next to
@@ -68,6 +80,9 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
 * `scripts/teste-servidor/`: node bots (with the FML handshake a Forge server needs) that run every command on a real
   Crucible, and `verificar-ilhas.py`, which compares the built islands block by block with the model. Its README
   explains the test server (libraries from raw.githubusercontent, `.md5` files, lwjgl3ify + omniconfig, peaceful).
+* Bot protocol notes (minecraft-protocol, 1.7): in the serverbound `position` the field named `stance` is the feet
+  and `y` the eyes; `multi_block_change` records come out shifted (see `dimensoes.js`); the server refuses clicks
+  farther than 6 blocks and kicks after ~4 s without a solid block under the player.
 * `scripts/render-ilha.py` draws a model as an isometric PNG (`docs/ilha-padrao.png`).
 * Every player-facing text lives in `mensagens.yml`; keys missing on a server fall back to the jar's copy.
 * **Chat layout** (`text/ChatCenter`): glyph widths measured from the 1.7.10 client (the same table as MirrorProgress's

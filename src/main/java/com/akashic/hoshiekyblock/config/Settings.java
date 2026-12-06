@@ -6,6 +6,7 @@ import java.util.List;
 import org.bukkit.configuration.ConfigurationSection;
 
 import com.akashic.hoshiekyblock.generator.GeneratorTable;
+import com.akashic.hoshiekyblock.world.Dimension;
 
 /**
  * {@code config.yml}, read once per load. Values out of range are clamped and reported in {@link #warnings()}, so a
@@ -29,6 +30,7 @@ public record Settings(
     Effects effects,
     Obsidian obsidian,
     Generator generator,
+    Dimensions dimensions,
     List<String> warnings) {
 
     /** Which visual and sound effects are on. */
@@ -40,6 +42,22 @@ public record Settings(
 
     /** The cobblestone generator: on or off, and what it makes at each level. */
     public record Generator(boolean enabled, GeneratorTable table) {}
+
+    /**
+     * One dimension of the islands: on or off (only read at startup, the world is created then), the model of the
+     * island built there, and the mission stage that opens it (0: open from the start).
+     */
+    public record DimensionSettings(boolean enabled, String blueprint, int stage) {}
+
+    /** The nether and the end of the islands. */
+    public record Dimensions(DimensionSettings nether, DimensionSettings end) {
+        public DimensionSettings of(Dimension dimension) {
+            return switch (dimension) {
+                case NETHER -> nether;
+                case END -> end;
+            };
+        }
+    }
 
     public Settings {
         warnings = List.copyOf(warnings);
@@ -83,7 +101,20 @@ public record Settings(
                     600)),
             new Generator(c.getBoolean("gerador.ativo", true),
                 GeneratorTable.read(c.getConfigurationSection("gerador.niveis"), warnings)),
+            new Dimensions(dimension(c, warnings, Dimension.NETHER, 2), dimension(c, warnings, Dimension.END, 4)),
             warnings);
+    }
+
+    private static DimensionSettings dimension(ConfigurationSection c, List<String> warnings, Dimension dimension,
+        int defaultStage) {
+        String path = "dimensoes." + dimension.key();
+        String model = c.getString(path + ".modelo", dimension.key()).trim();
+        if (!model.matches("[A-Za-z0-9_\\-]{1,64}")) {
+            warnings.add(path + ".modelo '" + model + "' inválido; usando " + dimension.key());
+            model = dimension.key();
+        }
+        return new DimensionSettings(c.getBoolean(path + ".ativo", true), model,
+            clamp(warnings, path + ".etapa", c.getInt(path + ".etapa", defaultStage), 0, 1000));
     }
 
     private static int clamp(List<String> warnings, String path, int value, int min, int max) {

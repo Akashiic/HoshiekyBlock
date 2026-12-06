@@ -80,7 +80,24 @@ obsidiana:
   holograma: true
   holograma-segundos: 30
 
-# Quem morre no mundo das ilhas renasce na própria ilha (a cama, se houver, tem prioridade).
+dimensoes:
+  # Cada ilha ganha um pedaço do Nether e do End, no mesmo x/z, em mundos vazios (sem fortalezas, cidades do End,
+  # dragão nem estruturas de mods). Os mundos ficam dentro da pasta do mundo das ilhas: <mundo>/dimensions/nether e
+  # <mundo>/dimensions/the_end. A ilha de cada dimensão é construída na primeira vez que alguém do time vai até lá.
+  # Nether: acenda um portal de obsidiana na ilha (o plugin acende, mesmo com allowNetherPortal: false no Crucible).
+  # End: a ilha do Nether vem com a moldura do portal do End; ponha um olho do End em cada um dos 12 blocos.
+  # 'ativo' só muda ao reiniciar. 'etapa': a etapa das missões que libera a dimensão (0 = liberada desde o começo).
+  # 'modelo': o arquivo de plugins/HoshiekyBlock/modelos/ (sem o .yml) da ilha construída lá.
+  nether:
+    ativo: true
+    modelo: nether
+    etapa: 2
+  end:
+    ativo: true
+    modelo: end
+    etapa: 4
+
+# Quem morre no mundo das ilhas (ou no Nether/End delas) renasce na própria ilha (a cama, se houver, tem prioridade).
 renascer-na-ilha: true
 
 spawn:

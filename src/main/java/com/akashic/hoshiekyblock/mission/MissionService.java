@@ -19,6 +19,7 @@ import com.akashic.hoshiekyblock.island.Island;
 import com.akashic.hoshiekyblock.text.ChatCenter;
 import com.akashic.hoshiekyblock.text.Components;
 import com.akashic.hoshiekyblock.text.Text;
+import com.akashic.hoshiekyblock.world.Dimension;
 
 import net.md_5.bungee.api.chat.BaseComponent;
 
@@ -60,7 +61,7 @@ public final class MissionService {
     public Island islandFor(Player player) {
         UUID id = player.getUniqueId();
         Location at = player.getLocation();
-        if (at.getWorld() == plugin.islandWorld().world()) {
+        if (plugin.isIslandWorld(at.getWorld())) {
             Island here = plugin.registry().at(plugin.grid(), at.getBlockX(), at.getBlockZ());
             if (here != null && here.isTeam(id)) {
                 return here;
@@ -197,6 +198,9 @@ public final class MissionService {
         int crafts = book.locksOf(stage.number()).size();
         if (crafts > 0) {
             parts.add(msg().text("missoes.premio-crafts", "quantidade", String.valueOf(crafts)));
+        }
+        for (Dimension dimension : plugin.dimensions().openedBy(stage.number())) {
+            parts.add(msg().text("missoes.premio-dimensao", "dimensao", plugin.dimensions().nameOf(dimension)));
         }
         return String.join(msg().text("missoes.premio-separador"), parts);
     }
@@ -413,6 +417,9 @@ public final class MissionService {
             }
             if (!opened.isEmpty()) {
                 centered(online, msg().text("missoes.crafts-liberados", "itens", craftList(opened)));
+            }
+            for (Dimension dimension : plugin.dimensions().openedBy(stage.number())) {
+                centered(online, msg().text("dimensoes.liberado." + dimension.key()));
             }
             centered(online, next != null ? msg().text("missoes.proxima-etapa", "nome", next.name())
                 : msg().text("missoes.ultima-etapa"));

@@ -251,6 +251,12 @@ public final class MissionBook {
         return null;
     }
 
+    /** Whether the stage with this number is done; a number with no stage (or 0) counts as done. */
+    public boolean stageNumberDone(int number, Collection<String> done) {
+        int index = indexOfStage(number);
+        return index < 0 || stageDone(index, done);
+    }
+
     private int indexOfStage(int number) {
         for (int i = 0; i < stages.size(); i++) {
             if (stages.get(i).number() == number) {

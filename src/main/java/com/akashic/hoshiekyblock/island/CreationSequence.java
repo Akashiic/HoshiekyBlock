@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
@@ -20,10 +21,12 @@ import com.akashic.hoshiekyblock.HoshiekyBlockPlugin;
 import com.akashic.hoshiekyblock.blueprint.BlockPlacement;
 import com.akashic.hoshiekyblock.blueprint.ResolvedBlueprint;
 import com.akashic.hoshiekyblock.fx.ProgressBar;
+import com.akashic.hoshiekyblock.world.EndPortals;
 
 /**
  * Builds a new island block by block over {@code criacao.duracao-ticks}, from the bottom up, while the owner watches
- * a boss bar fill up stage by stage; then fills the chest, saves the island and calls {@code done}. If the plugin
+ * a boss bar fill up stage by stage; then fills the chest, saves the island and calls {@code done}. Also builds an
+ * island's piece of the nether or the end, with that dimension's model. If the plugin
  * stops halfway, {@link #finishNow()} completes the island at once, so no island is ever left half-built.
  */
 final class CreationSequence extends BukkitRunnable {
@@ -39,11 +42,13 @@ final class CreationSequence extends BukkitRunnable {
     private final int perTick;
     private final ProgressBar bar;
     private final Runnable done;
+    private final String readyText;
+    private final String stageKeys;
     private int next;
     private boolean finished;
 
     CreationSequence(HoshiekyBlockPlugin plugin, Island island, Player owner, ResolvedBlueprint blueprint,
-        World world, int originX, int originY, int originZ, int ticks, Runnable done) {
+        World world, int originX, int originY, int originZ, int ticks, String stageKeys, String readyText, Runnable done) {
         this.plugin = plugin;
         this.island = island;
         this.owner = owner.getUniqueId();
@@ -55,6 +60,8 @@ final class CreationSequence extends BukkitRunnable {
         int total = blueprint.blocks().size();
         this.perTick = Math.max(1, (total + ticks - 1) / ticks);
         this.done = done;
+        this.readyText = readyText;
+        this.stageKeys = stageKeys;
         this.bar = plugin.hud().bar(title(BlockPlacement.Stage.TERRAIN, 0), BarColor.BLUE, BarStyle.SEGMENTED_10);
         bar.progress(0);
         bar.show(owner);
@@ -116,7 +123,7 @@ final class CreationSequence extends BukkitRunnable {
         plugin.storage().save(island);
         bar.color(BarColor.GREEN);
         bar.progress(1);
-        bar.title(plugin.messages().text("bossbar.ilha-pronta"));
+        bar.title(readyText);
         done.run();
     }
 
@@ -127,6 +134,10 @@ final class CreationSequence extends BukkitRunnable {
     @SuppressWarnings("deprecation") // Ids and data values are how 1.7.10 places blocks, mod blocks included.
     private Block place(ResolvedBlueprint.Block b) {
         Block block = world.getBlockAt(originX + b.dx(), originY + b.dy(), originZ + b.dz());
+        if (b.typeId() == Material.ENDER_PORTAL.getId()) {
+            EndPortals.keep(() -> block.setTypeIdAndData(b.typeId(), b.data(), false));
+            return block;
+        }
         block.setTypeIdAndData(b.typeId(), b.data(), false);
         if (block.getData() != b.data()) {
             block.setData(b.data(), false);
@@ -170,7 +181,7 @@ final class CreationSequence extends BukkitRunnable {
     }
 
     private String title(BlockPlacement.Stage stage, int percent) {
-        String stageText = plugin.messages().text("bossbar.estagio." + switch (stage) {
+        String stageText = plugin.messages().text(stageKeys + "." + switch (stage) {
             case TERRAIN -> "terreno";
             case SURFACE -> "superficie";
             case NATURE -> "natureza";

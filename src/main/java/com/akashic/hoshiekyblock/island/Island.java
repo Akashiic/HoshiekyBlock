@@ -1,6 +1,7 @@
 package com.akashic.hoshiekyblock.island;
 
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -10,6 +11,7 @@ import java.util.UUID;
 
 import com.akashic.hoshiekyblock.grid.GridPosition;
 import com.akashic.hoshiekyblock.grid.SpiralGrid;
+import com.akashic.hoshiekyblock.world.Dimension;
 
 /**
  * An island: its place on the grid (fixed for life), its owner and members, and its home point. Mutated only on the
@@ -28,6 +30,7 @@ public final class Island {
     private boolean locked;
     private int generatorLevel = 1;
     private final Set<String> missionsDone = new LinkedHashSet<>();
+    private final Set<Dimension> built = EnumSet.noneOf(Dimension.class);
 
     public Island(UUID id, long index, UUID owner, String ownerName, HomePoint home, long createdAt) {
         this.id = Objects.requireNonNull(id, "id");
@@ -165,6 +168,20 @@ public final class Island {
     /** Marks a mission done; false if it already was. */
     public boolean completeMission(String id) {
         return missionsDone.add(Objects.requireNonNull(id, "id"));
+    }
+
+    /** Whether the island's piece of {@code dimension} has been built (it is built on the first visit). */
+    public boolean built(Dimension dimension) {
+        return built.contains(dimension);
+    }
+
+    /** The dimensions already built, in order. */
+    public Set<Dimension> builtDimensions() {
+        return Collections.unmodifiableSet(built);
+    }
+
+    public void markBuilt(Dimension dimension) {
+        built.add(Objects.requireNonNull(dimension, "dimension"));
     }
 
     /** The member becomes the owner; the old owner stays on as the last member. */

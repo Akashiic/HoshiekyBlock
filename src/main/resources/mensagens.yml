@@ -238,6 +238,7 @@ missoes:
   premio-gerador: "&fgerador nível &b{nivel}"
   premio-crafts: "&f{quantidade} crafts novos"
   premio-separador: " &8+ "
+  premio-dimensao: "&facesso ao {dimensao}"
   todas-feitas:
     - "&a&l✔ Todas as missões completas!"
     - "&7A sua ilha é uma lenda do céu."
@@ -456,3 +457,34 @@ admin:
     - "  &7Criada em: &f{criada}"
     - "  &8{id}"
     - "&8&m                                                                            "
+
+dimensoes:
+  nome:
+    nether: "&cNether"
+    end: "&5End"
+  # Título ao chegar por um portal: o nome da dimensão (ou titulo-ilha, na volta) e um destes embaixo.
+  subtitulo-propria: "&7da sua ilha"
+  subtitulo: "&7da ilha de &f{dono}"
+  titulo-ilha: "&a✦ &fDe volta &a✦"
+  volta-propria: "&7à sua ilha"
+  volta: "&7à ilha de &f{dono}"
+  criando: "&7Erguendo o {dimensao} &7desta ilha pela primeira vez&8..."
+  construindo: "&7O {dimensao} &7desta ilha está sendo erguido, só um instante..."
+  bossbar-pronta: "&a✔ &f{dimensao} &fpronto! &7Abrindo o caminho..."
+  trancada: "&c✖ &7O {dimensao} &7abre na etapa &f{etapa}"
+  desligada: "&c✖ &7O {dimensao} &7está desligado neste servidor"
+  fora-da-ilha: "&c✖ &7Este portal não está em nenhuma ilha"
+  # As fases da construção na boss bar, por dimensão.
+  estagio:
+    nether:
+      terreno: "Erguendo a rocha do Nether"
+      superficie: "Espalhando areia das almas"
+      natureza: "Acendendo o portal de volta"
+    end:
+      terreno: "Erguendo a pedra do End"
+      superficie: "Assentando o chão"
+      natureza: "Abrindo o portal de volta"
+  # No cartão de etapa concluída.
+  liberado:
+    nether: "&cO Nether &7foi liberado: acenda um portal na ilha!"
+    end: "&5O End &7foi liberado: encha a moldura do Nether de olhos!"

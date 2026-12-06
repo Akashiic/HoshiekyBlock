@@ -43,6 +43,11 @@ class IslandCodecTest {
         island.completeMission("pedra");
         assertEquals(java.util.List.of("madeira", "pedra"),
             java.util.List.copyOf(IslandCodec.decode(IslandCodec.encode(island)).missionsDone()), "missions kept");
+        assertTrue(back.builtDimensions().isEmpty());
+        island.markBuilt(com.akashic.hoshiekyblock.world.Dimension.END);
+        Island again = IslandCodec.decode(IslandCodec.encode(island));
+        assertTrue(again.built(com.akashic.hoshiekyblock.world.Dimension.END), "built dimensions kept");
+        assertEquals(false, again.built(com.akashic.hoshiekyblock.world.Dimension.NETHER));
     }
 
     @Test

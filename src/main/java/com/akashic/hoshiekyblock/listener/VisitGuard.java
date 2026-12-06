@@ -76,7 +76,7 @@ public final class VisitGuard implements Listener {
     }
 
     private Island islandAt(Location at) {
-        return at.getWorld() == plugin.islandWorld().world()
+        return plugin.isIslandWorld(at.getWorld())
             ? plugin.registry().at(plugin.grid(), at.getBlockX(), at.getBlockZ())
             : null;
     }

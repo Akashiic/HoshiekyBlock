@@ -114,7 +114,7 @@ public final class VisitService {
             int sent = 0;
             for (Player online : Bukkit.getOnlinePlayers()) {
                 Location at = online.getLocation();
-                if (at.getWorld() == plugin.islandWorld().world()
+                if (plugin.isIslandWorld(at.getWorld())
                     && registry().at(plugin.grid(), at.getBlockX(), at.getBlockZ()) == island
                     && !mayEnter(online, island)) {
                     msg().chat(online, "trancar.expulso", "dono", island.ownerName());

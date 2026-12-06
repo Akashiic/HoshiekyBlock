@@ -105,7 +105,8 @@ public final class IslandService {
         plugin.effects().creationStarted(player);
 
         CreationSequence sequence = new CreationSequence(plugin, island, player, blueprint, world, cx, y, cz,
-            plugin.settings().creationTicks(), () -> created(id));
+            plugin.settings().creationTicks(), "bossbar.estagio", msg().text("bossbar.ilha-pronta"),
+            () -> created(id));
         creating.put(id, sequence);
         sequence.runTaskTimer(plugin, 10, 1);
     }
@@ -655,7 +656,7 @@ public final class IslandService {
     private void leaveIslandArea(Player player, Island island) {
         plugin.teleports().cancel(player, null);
         Location at = player.getLocation();
-        if (at.getWorld() == plugin.islandWorld().world()
+        if (plugin.isIslandWorld(at.getWorld())
             && registry().at(plugin.grid(), at.getBlockX(), at.getBlockZ()) == island) {
             sendToSpawn(player);
         }

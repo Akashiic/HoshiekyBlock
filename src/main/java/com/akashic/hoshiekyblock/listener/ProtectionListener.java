@@ -47,7 +47,7 @@ public final class ProtectionListener implements Listener {
 
     /** Whether {@code player} may change things at {@code at}. */
     public boolean allowed(Player player, Location at) {
-        if (at.getWorld() != plugin.islandWorld().world() || player.hasPermission(BYPASS_PERMISSION)) {
+        if (!plugin.isIslandWorld(at.getWorld()) || player.hasPermission(BYPASS_PERMISSION)) {
             return true;
         }
         Island island = plugin.registry().at(plugin.grid(), at.getBlockX(), at.getBlockZ());

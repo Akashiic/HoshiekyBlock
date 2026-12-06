@@ -56,6 +56,7 @@ class ChatLayoutTest {
         Map.entry("maximo", "4"), Map.entry("missao", "mesa"), Map.entry("bloco", "uma esmeralda"),
         Map.entry("minerio", "Lápis-lazúli"), Map.entry("chance", "0,15%"),
         Map.entry("recompensa", "§e+ §f64x Barra de ferro"), Map.entry("etapa", "Primeiros Passos"),
+        Map.entry("dimensao", "§cNether"),
         Map.entry("premios", "§fgerador nível §b4 §8+ §f51 crafts novos"));
 
     /**
@@ -86,6 +87,25 @@ class ChatLayoutTest {
                         wide.add(section + "." + key + " (" + ChatCenter.width(line) + "px)");
                     }
                 }
+            }
+        }
+        assertTrue(wide.isEmpty(), "passam de 320px: " + wide);
+    }
+
+    /** The dimension notices (action bar with a chat fallback, and the lines of the stage card) fit too. */
+    @Test
+    void dimensionTextsFitTheChat() throws Exception {
+        YamlConfiguration yaml = new YamlConfiguration();
+        try (InputStream in = ChatLayoutTest.class.getResourceAsStream("/mensagens.yml")) {
+            yaml.loadFromString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        }
+        String prefix = Text.colorize(yaml.getString("prefixo"));
+        List<String> wide = new ArrayList<>();
+        for (String key : List.of("criando", "construindo", "trancada", "desligada", "fora-da-ilha",
+            "liberado.nether", "liberado.end")) {
+            String line = prefix + Text.colorize(fill(yaml.getString("dimensoes." + key, "")));
+            if (!ChatCenter.fits(line)) {
+                wide.add(key + " (" + ChatCenter.width(line) + "px)");
             }
         }
         assertTrue(wide.isEmpty(), "passam de 320px: " + wide);

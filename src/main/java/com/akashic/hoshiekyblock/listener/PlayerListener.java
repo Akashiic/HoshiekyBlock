@@ -111,7 +111,7 @@ public final class PlayerListener implements Listener {
             }
         }
         if (!plugin.settings().respawnOnIsland() || event.isBedSpawn()
-            || player.getWorld() != plugin.islandWorld().world()) {
+            || !plugin.isIslandWorld(player.getWorld())) {
             return;
         }
         // Dying on a teammate's island brings you back there; elsewhere, to your own (or first) island.
@@ -127,7 +127,7 @@ public final class PlayerListener implements Listener {
 
     /** Updates which island the player stands on and, with {@code notify}, says so above the hotbar. */
     private void track(Player player, Location at, boolean notify) {
-        Island island = at.getWorld() == plugin.islandWorld().world()
+        Island island = plugin.isIslandWorld(at.getWorld())
             ? plugin.registry().at(plugin.grid(), at.getBlockX(), at.getBlockZ())
             : null;
         UUID now = island == null ? null : island.id();

@@ -6,9 +6,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 
+import org.bukkit.World;
 import org.bukkit.block.Biome;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabExecutor;
@@ -32,6 +35,7 @@ import com.akashic.hoshiekyblock.fx.Sounds;
 import com.akashic.hoshiekyblock.grid.GridLock;
 import com.akashic.hoshiekyblock.grid.IslandGrid;
 import com.akashic.hoshiekyblock.invite.InviteManager;
+import com.akashic.hoshiekyblock.island.DimensionService;
 import com.akashic.hoshiekyblock.island.Island;
 import com.akashic.hoshiekyblock.island.IslandRegistry;
 import com.akashic.hoshiekyblock.island.IslandService;
@@ -41,11 +45,14 @@ import com.akashic.hoshiekyblock.listener.CraftLockListener;
 import com.akashic.hoshiekyblock.listener.GeneratorListener;
 import com.akashic.hoshiekyblock.listener.ObsidianListener;
 import com.akashic.hoshiekyblock.listener.PlayerListener;
+import com.akashic.hoshiekyblock.listener.PortalListener;
 import com.akashic.hoshiekyblock.listener.ProtectionListener;
 import com.akashic.hoshiekyblock.listener.VisitGuard;
 import com.akashic.hoshiekyblock.mission.MissionBook;
 import com.akashic.hoshiekyblock.mission.MissionService;
 import com.akashic.hoshiekyblock.teleport.TeleportService;
+import com.akashic.hoshiekyblock.world.Dimension;
+import com.akashic.hoshiekyblock.world.EndPortals;
 import com.akashic.hoshiekyblock.world.IslandWorld;
 import com.akashic.hoshiekyblock.world.VoidGenerator;
 
@@ -75,6 +82,10 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
     private ObsidianListener obsidian;
     private MissionBook missionBook = MissionBook.empty();
     private MissionService missions;
+    private final EnumMap<Dimension, IslandWorld> dimensionWorlds = new EnumMap<>(Dimension.class);
+    private final EnumMap<Dimension, ResolvedBlueprint> dimensionBlueprints = new EnumMap<>(Dimension.class);
+    private DimensionService dimensions;
+    private PortalListener portals;
 
     @Override
     public void onEnable() {
@@ -95,6 +106,8 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         saveDefault("config.yml");
         saveDefault("mensagens.yml");
         saveDefault("modelos/padrao.yml");
+        saveDefault("modelos/nether.yml");
+        saveDefault("modelos/end.yml");
         saveDefault("missoes.yml");
 
         List<String> problems = new ArrayList<>();
@@ -123,9 +136,17 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
 
         islandWorld = new IslandWorld(this, settings.worldName(), settings.biome(), grid.height());
         islandWorld.load(grid.height());
+        for (Dimension dimension : Dimension.values()) {
+            if (settings.dimensions().of(dimension).enabled()) {
+                IslandWorld world = new IslandWorld(this, settings.worldName(), dimension, grid.height());
+                world.load(grid.height());
+                dimensionWorlds.put(dimension, world);
+            }
+        }
 
         blueprint = BlueprintLoader.load(data.resolve("modelos"), settings.blueprint(), grid.radius(),
             grid.height(), islandWorld.world().getMaxHeight(), getLogger());
+        loadDimensionBlueprints();
 
         buildEffects();
         teleports = new TeleportService(this);
@@ -133,6 +154,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         islands = new IslandService(this);
         visits = new VisitService(this);
         missions = new MissionService(this);
+        dimensions = new DimensionService(this);
 
         register("ilha", new IslandCommand(this));
         register("hoshiekyblock", new AdminCommand(this));
@@ -146,10 +168,18 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new CraftLockListener(this), this);
         getServer().getPluginManager().registerEvents(missions.tracker(), this);
         missions.tracker().start();
+        portals = new PortalListener(this);
+        getServer().getPluginManager().registerEvents(portals, this);
+        portals.start();
 
         // Multiverse enables after this plugin (loadbefore); register the world once every plugin is up.
         if (settings.registerInMultiverse()) {
-            getServer().getScheduler().runTask(this, () -> islandWorld.registerInMultiverse(GENERATOR_ID));
+            getServer().getScheduler().runTask(this, () -> {
+                islandWorld.registerInMultiverse(GENERATOR_ID);
+                for (IslandWorld world : dimensionWorlds.values()) {
+                    world.registerInMultiverse(GENERATOR_ID);
+                }
+            });
         }
         getServer().getScheduler().runTask(this, this::warnAboutGriefPrevention);
 
@@ -160,12 +190,28 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
             + grid.spacing() + ", raio " + grid.radius() + ", altura " + grid.height() + "); partículas: "
             + effects.particles().engineName() + "; HUD: " + (hud.nativeHud() ? "NecroTempus" : "chat")
             + "; Java " + Runtime.version().feature() + ".");
+        if (!dimensionWorlds.isEmpty()) {
+            getLogger().info("Dimensões: " + String.join(", ", dimensionWorlds.values().stream().map(IslandWorld::name)
+                .toList()) + (dimensionWorlds.containsKey(Dimension.END) && !EndPortals.available()
+                ? " (aviso: este servidor apaga portais do End fora do mundo principal)" : "") + ".");
+        }
+    }
+
+    /** The model of each dimension that is on; a broken or missing one falls back to the one in the jar. */
+    private void loadDimensionBlueprints() {
+        dimensionBlueprints.clear();
+        for (Map.Entry<Dimension, IslandWorld> entry : dimensionWorlds.entrySet()) {
+            Dimension dimension = entry.getKey();
+            dimensionBlueprints.put(dimension, BlueprintLoader.load(getDataFolder().toPath().resolve("modelos"),
+                settings.dimensions().of(dimension).blueprint(), dimension.key(), grid.radius(), grid.height(),
+                entry.getValue().world().getMaxHeight(), getLogger()));
+        }
     }
 
     /**
      * GriefPreventionPlus refuses saplings placed "in the sky" outside claims ({@code LimitSkyTrees}), which on an
      * island is every sapling: it disappears and goes back to the inventory. Claims make no sense on islands (this
-     * plugin protects them), so the island world belongs in its {@code Claims.DisabledWorlds}.
+     * plugin protects them), so the island world and its dimensions belong in its {@code Claims.DisabledWorlds}.
      */
     private void warnAboutGriefPrevention() {
         Plugin gpp = getServer().getPluginManager().getPlugin("GriefPreventionPlus");
@@ -178,9 +224,18 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         }
         List<String> disabled = YamlConfiguration.loadConfiguration(file.toFile())
             .getStringList("GriefPrevention.Claims.DisabledWorlds");
+        List<String> missing = new ArrayList<>();
         if (!disabled.contains(islandWorld.name())) {
-            getLogger().warning("O GriefPreventionPlus está ativo no mundo '" + islandWorld.name() + "': ele apaga as"
-                + " mudas plantadas nas ilhas (LimitSkyTrees). Ponha '" + islandWorld.name() + "' em"
+            missing.add(islandWorld.name());
+        }
+        for (IslandWorld world : dimensionWorlds.values()) {
+            if (!disabled.contains(world.name())) {
+                missing.add(world.name());
+            }
+        }
+        if (!missing.isEmpty()) {
+            getLogger().warning("O GriefPreventionPlus está ativo em " + String.join(", ", missing) + ": ele apaga as"
+                + " mudas plantadas nas ilhas (LimitSkyTrees) e manda mensagens de terreno. Ponha esses mundos em"
                 + " GriefPrevention.Claims.DisabledWorlds no plugins/GriefPreventionData/config.yml e reinicie.");
         }
     }
@@ -189,6 +244,12 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
     public void onDisable() {
         if (obsidian != null) {
             obsidian.shutdown();
+        }
+        if (portals != null) {
+            portals.shutdown();
+        }
+        if (dimensions != null) {
+            dimensions.shutdown();
         }
         if (islands != null) {
             islands.shutdown();
@@ -216,11 +277,17 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
             || fresh.islandHeight() != grid.height() || fresh.protectionRadius() != grid.radius()) {
             problems.add("mundo.nome e a grade (ilhas.distancia, raio-protecao, altura) só mudam ao reiniciar.");
         }
+        for (Dimension dimension : Dimension.values()) {
+            if (fresh.dimensions().of(dimension).enabled() != dimensionWorlds.containsKey(dimension)) {
+                problems.add("dimensoes." + dimension.key() + ".ativo só muda ao reiniciar.");
+            }
+        }
         settings = fresh;
         messages = readMessages(problems);
         missionBook = readMissions(problems);
         blueprint = BlueprintLoader.load(getDataFolder().toPath().resolve("modelos"), settings.blueprint(),
             grid.radius(), grid.height(), islandWorld.world().getMaxHeight(), getLogger());
+        loadDimensionBlueprints();
         buildEffects();
         for (String problem : problems) {
             getLogger().warning(problem);
@@ -230,11 +297,61 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
 
     @Override
     public ChunkGenerator getDefaultWorldGenerator(String worldName, String id) {
+        for (IslandWorld world : dimensionWorlds.values()) {
+            if (world.name().equals(worldName)) {
+                return world.generator();
+            }
+        }
+        for (Dimension dimension : Dimension.values()) {
+            if (worldName.endsWith(dimension.worldName(""))) {
+                return new VoidGenerator(dimension.biome(), islandWorld != null ? grid.height() : 100);
+            }
+        }
         if (islandWorld != null) {
             return islandWorld.generator();
         }
         // Asked before onEnable (a world listed in bukkit.yml): a plain void with the default height.
         return new VoidGenerator(Biome.PLAINS, 100);
+    }
+
+    /** The island world or one of its dimensions. */
+    public boolean isIslandWorld(World world) {
+        if (world == null || islandWorld == null) {
+            return false;
+        }
+        if (islandWorld.is(world)) {
+            return true;
+        }
+        for (IslandWorld dimension : dimensionWorlds.values()) {
+            if (dimension.is(world)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Which dimension of the islands {@code world} is; {@code null} for the island world and any other world. */
+    public Dimension dimensionOf(World world) {
+        for (Map.Entry<Dimension, IslandWorld> entry : dimensionWorlds.entrySet()) {
+            if (entry.getValue().is(world)) {
+                return entry.getKey();
+            }
+        }
+        return null;
+    }
+
+    /** The world of a dimension of the islands; {@code null} when it is off. */
+    public IslandWorld dimensionWorld(Dimension dimension) {
+        return dimensionWorlds.get(dimension);
+    }
+
+    /** The model of a dimension's islands; {@code null} when it is off. */
+    public ResolvedBlueprint dimensionBlueprint(Dimension dimension) {
+        return dimensionBlueprints.get(dimension);
+    }
+
+    public DimensionService dimensions() {
+        return dimensions;
     }
 
     private void buildEffects() {

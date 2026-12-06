@@ -86,7 +86,7 @@ public final class CraftLockListener implements Listener {
 
     /** The lock that keeps {@code result} closed for {@code player}, or null. */
     private MissionBook.CraftLock lockFor(Player player, ItemStack result) {
-        if (player == null || result == null || player.getWorld() != plugin.islandWorld().world()
+        if (player == null || result == null || !plugin.isIslandWorld(player.getWorld())
             || player.hasPermission(BYPASS_PERMISSION)) {
             return null;
         }

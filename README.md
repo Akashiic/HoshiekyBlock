@@ -33,6 +33,9 @@ equipe e volta para casa quando quiser.
 - ⛏️ **Gerador de minérios**: o gerador de pedregulho às vezes faz um minério, melhor a cada nível da ilha.
 - 📜 **Missões em etapas**: entregar itens dá prêmios; cada etapa terminada sobe o gerador e pode liberar crafts
   travados (bom para segurar os mods até o jogador passar pelo começo vanilla).
+- 🔥 **Nether e End das ilhas**: cada ilha tem um pedaço do Nether e do End, em mundos vazios (sem fortalezas,
+  cidades do End, dragão nem estruturas de mods), liberados pelas missões. Um portal de obsidiana na ilha leva ao
+  Nether; a ilha do Nether tem a moldura do portal do End.
 - 🌋 **Lava salva**: se a lava inicial vira obsidiana sem querer, um holograma avisa que um balde vazio a traz de
   volta.
 - 🌀 **Teleporte com carga**: alguns segundos parado, com boss bar e espiral de portal; andar ou levar dano cancela.
@@ -107,6 +110,10 @@ Nada mais é obrigatório.
 | **Kunftig** (mod) | Partículas modernas (`END_ROD`, pétalas de cerejeira...) e o holograma da obsidiana. Sem ele, as partículas do 1.7.10 e o aviso pelo chat. |
 | **Multiverse-Core** | `/mv tp`, `/mvm set` e o resto no mundo das ilhas. Sem ele, o plugin carrega o mundo sozinho. |
 
+> **Nether e End:** os mundos `hoshieky_ilhas/dimensions/nether` e `hoshieky_ilhas/dimensions/the_end` também são
+> criados sozinhos, dentro da pasta do mundo das ilhas, e registrados no Multiverse-Core. Para não tê-los, ponha
+> `ativo: false` em `dimensoes` no `config.yml` antes de ligar o servidor.
+
 > **GriefPreventionPlus:** desligue-o no mundo das ilhas (`hoshieky_ilhas` em `GriefPrevention.Claims.DisabledWorlds`,
 > no `plugins/GriefPreventionData/config.yml`). Com ele ligado, a opção `LimitSkyTrees` faz as mudas sumirem e
 > voltarem para o inventário. As ilhas já são protegidas por este plugin, e ele avisa no console se faltar isso.
@@ -126,6 +133,7 @@ Os arquivos ficam em `plugins/HoshiekyBlock/`; depois de editar, `/hb recarregar
 | `config.yml` | Mundo, altura e distância das ilhas, limite de membros, segundos de espera, efeitos ligados. |
 | `mensagens.yml` | Todo texto que o jogador vê, com cores `&`. Uma mensagem vazia não é enviada. |
 | `modelos/padrao.yml` | O desenho da ilha e os itens do baú. |
+| `modelos/nether.yml`, `modelos/end.yml` | As ilhas do Nether e do End. |
 | `dados/ilhas/*.yml` | Uma ilha por arquivo (dono, membros, ponto de chegada). |
 
 Os pontos principais do `config.yml`:
@@ -144,7 +152,25 @@ gerador:
 obsidiana:
   balde-devolve-lava: true   # balde vazio na obsidiana da ilha devolve a lava
   holograma: true            # holograma explicando isso quando a lava vira obsidiana
+dimensoes:
+  nether: {ativo: true, modelo: nether, etapa: 2}   # etapa das missões que libera (0 = desde o começo)
+  end: {ativo: true, modelo: end, etapa: 4}
 ```
+
+### 🔥 Nether e End
+
+Cada ilha tem um pedaço do Nether e do End, no mesmo x/z da ilha, em mundos de void próprios: sem fortaleza, cidade
+do End, dragão ou estrutura de mod. A ilha de cada dimensão é construída (com a mesma animação da criação) na primeira
+vez que alguém do time vai até lá.
+
+- **Nether** (etapa 2): monte um portal de obsidiana na ilha e acenda. O Crucible de produção não acende portais fora
+  do mundo principal (`allowNetherPortal: false`); nos mundos das ilhas, quem acende é o plugin. Dois segundos dentro
+  do portal e o jogador atravessa. A ilha do Nether já vem com um portal aceso de volta.
+- **End** (etapa 4): a ilha do Nether tem a moldura do portal do End, vazia. Com um olho do End em cada um dos 12
+  blocos, o portal abre. O End tem um portal de volta para a casa da ilha. (Blazes e endermen saem das bonecas do
+  Ex Nihilo, que dão as varas e as pérolas dos olhos.)
+- A proteção, a equipe e as visitas valem igual nas três: quem não pode entrar na ilha não passa pelo portal dela.
+  Itens e mobs não atravessam portais, e quem morre no Nether ou no End renasce na ilha.
 
 As missões ficam em `missoes.yml`: etapas em ordem, cada uma com missões (o que entregar e a recompensa) e o nível
 do gerador ao terminar. Em `travas`, um item só pode ser fabricado no mundo das ilhas depois de uma etapa:
@@ -213,11 +239,14 @@ python3 scripts/render-ilha.py plugins/HoshiekyBlock/modelos/meu-modelo.yml prev
 | Andou por aí | *Você entrou na ilha de Fulano* na action bar. |
 | Tentou mexer no que não é seu | Aviso na action bar e fumaça no bloco. |
 | Gerador fez um minério | Brilho no bloco; num minério raro (diamante, esmeralda), faíscas, duas notas e aviso na action bar para a equipe perto. |
+| Portal aceso na ilha | Luz de portal saindo da moldura, faíscas roxas, o zumbido do portal e um *level up*. No portal do End, raios de luz e o rugido do dragão, baixinho. |
+| Dentro do portal | Espiral de portal se fechando, uma nota mais aguda a cada segundo; na primeira vez, a boss bar mostra a ilha da dimensão sendo erguida. |
+| Chegou pelo portal | Título com o nome da dimensão (*Nether*, *End*, *De volta*), anel de chamas no Nether, raios de luz no End. |
 | Lava virou obsidiana | Holograma em cima da obsidiana, faíscas roxas e uma nota; com o balde vazio, a obsidiana derrete em lava e chamas. |
 | Juntou um item de missão (minerando, fabricando, da fornalha, de um baú...) | Progresso na action bar: *✦ Lenhador │ ■■■■■□□□□□ 14/32 Tronco*; a cada quarto do caminho, uma nota mais aguda. |
 | Juntou os itens de uma missão | Aviso no chat com botão `[entregar]`, na action bar e um som (uma vez por missão). |
 | Missão completa | Acorde de notas, anel de faíscas verdes e aviso na action bar; a equipe online recebe um aviso. |
-| Etapa completa | Título *Etapa completa* para a equipe toda; onda de choque dourada no chão, três fitas de luz subindo em espiral até explodirem numa esfera de faíscas, fogos de artifício em volta e uma coroa dourada girando; fanfarra, acorde e estouros; e um cartão centralizado no chat com o novo nível do gerador e os crafts liberados. |
+| Etapa completa | Título *Etapa completa* para a equipe toda; onda de choque dourada no chão, três fitas de luz subindo em espiral até explodirem numa esfera de faíscas, fogos de artifício em volta e uma coroa dourada girando; fanfarra, acorde e estouros; e um cartão centralizado no chat com o novo nível do gerador, os crafts e a dimensão liberados. |
 | Craft travado | O resultado não aparece e a action bar diz em que etapa ele abre. |
 | `/ilha transferir` | O novo dono recebe o título *A ilha é sua!* e uma fanfarra. |
 
@@ -250,7 +279,7 @@ src/main/java/com/akashic/hoshiekyblock/
 ├── fx/          títulos, boss bar, action bar, partículas (Kunftig ou Crucible) e sons
 ├── command/     /ilha e /hoshiekyblock
 ├── listener/    proteção e eventos de jogador
-├── world/       mundo de void e Multiverse
+├── world/       mundo de void, Nether e End das ilhas, portais e Multiverse
 └── text/        cores, centralização no chat e botões clicáveis
 ```
 

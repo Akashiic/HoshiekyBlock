@@ -1,11 +1,14 @@
 package com.akashic.hoshiekyblock.island;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+
+import com.akashic.hoshiekyblock.world.Dimension;
 
 /** An island to and from its YAML file. */
 public final class IslandCodec {
@@ -38,6 +41,11 @@ public final class IslandCodec {
         yaml.set("visitas-trancadas", island.locked());
         yaml.set("gerador.nivel", island.generatorLevel());
         yaml.set("missoes.feitas", new ArrayList<>(island.missionsDone()));
+        List<String> built = new ArrayList<>();
+        for (Dimension dimension : island.builtDimensions()) {
+            built.add(dimension.key());
+        }
+        yaml.set("dimensoes.construidas", built);
         return yaml.saveToString();
     }
 
@@ -70,6 +78,12 @@ public final class IslandCodec {
         island.setGeneratorLevel(Math.max(1, yaml.getInt("gerador.nivel", 1)));
         for (String mission : yaml.getStringList("missoes.feitas")) {
             island.completeMission(mission);
+        }
+        for (String key : yaml.getStringList("dimensoes.construidas")) {
+            Dimension dimension = Dimension.byKey(key);
+            if (dimension != null) {
+                island.markBuilt(dimension);
+            }
         }
         ConfigurationSection members = yaml.getConfigurationSection("membros");
         if (members != null) {

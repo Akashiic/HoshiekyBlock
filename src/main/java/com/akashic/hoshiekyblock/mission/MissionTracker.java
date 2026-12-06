@@ -62,9 +62,8 @@ public final class MissionTracker implements Listener {
         if (plugin.missionBook().stages().isEmpty() || plugin.islandWorld().world() == null) {
             return;
         }
-        String world = plugin.islandWorld().world().getName();
         for (Player player : plugin.getServer().getOnlinePlayers()) {
-            if (!player.getWorld().getName().equals(world)) {
+            if (!plugin.isIslandWorld(player.getWorld())) {
                 // Counted afresh when they come back, so nothing they gathered elsewhere shows as progress.
                 seen.remove(player.getUniqueId());
                 continue;

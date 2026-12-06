@@ -10,6 +10,8 @@ import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import com.akashic.hoshiekyblock.world.Dimension;
+
 /**
  * The visual and sound language of HoshiekyBlock: every moment a player lives (island born, arrival, invite,
  * teleport charging) has its own short choreography of particles and notes. Scheduled on the server thread; Bukkit
@@ -163,6 +165,36 @@ public final class Effects {
         if (tick % 20 == 0) {
             sounds.play(player, Sound.NOTE_PIANO, 0.7f, Shapes.notePitch(8 + (int) Math.round(progress * 8)));
         }
+    }
+
+    /**
+     * Arrival through a portal of the islands: a ring at the feet and a burst around the body in the colors of where
+     * the player arrived (flames in the nether, rods of light in the end, portal light back on the island).
+     */
+    public void dimensionArrived(Player player, Dimension dimension) {
+        Location feet = player.getLocation();
+        sounds.play(player, Sound.PORTAL_TRAVEL, 0.2f, dimension == Dimension.END ? 1.7f : 1.3f);
+        sounds.play(player, Sound.ENDERMAN_TELEPORT, 0.6f, dimension == null ? 1.2f : 0.8f);
+        FxParticle ring = dimension == Dimension.NETHER ? FxParticle.FLAME
+            : dimension == Dimension.END ? FxParticle.END_ROD : FxParticle.PORTAL;
+        FxParticle burst = dimension == Dimension.NETHER ? FxParticle.LAVA
+            : dimension == Dimension.END ? FxParticle.WITCH : FxParticle.END_ROD;
+        for (double[] p : Shapes.ring(24, 1.1, 0)) {
+            particles.point(ring, feet.clone().add(p[0], 0.15, p[1]));
+        }
+        Location body = feet.clone().add(0, 1.0, 0);
+        for (double[] v : Shapes.sphere(dimension == Dimension.NETHER ? 8 : 18)) {
+            particles.point(burst, body.clone().add(v[0] * 0.9, v[1] * 0.9, v[2] * 0.9));
+        }
+    }
+
+    /** A portal of the islands opens: portal light pours out of it with the portal's hum. */
+    public void portalLit(Location center, boolean end) {
+        sounds.playAt(center, end ? Sound.ENDERDRAGON_GROWL : Sound.PORTAL_TRIGGER, end ? 0.4f : 0.5f,
+            end ? 1.6f : 1.4f);
+        sounds.playAt(center, Sound.LEVEL_UP, 0.6f, end ? 0.7f : 1.0f);
+        particles.spawn(end ? FxParticle.END_ROD : FxParticle.PORTAL, center, 60, 0.8, 1.2, 0.8, end ? 0.05 : 0.6);
+        particles.spawn(FxParticle.WITCH, center, 16, 0.6, 1.0, 0.6, 0.02);
     }
 
     /** Arrival through /ilha casa: a portal ring bursts at the player's feet with a burst of light. */

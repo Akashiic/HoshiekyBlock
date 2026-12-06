@@ -23,19 +23,26 @@ public final class SafeLocations {
      * {@code null} (the island has been dug away).
      */
     public static Location find(World world, Island island, IslandGrid grid) {
-        Location home = island.home().toLocation(world);
+        return find(island.home().toLocation(world), grid.centerX(island.cell()), grid.centerZ(island.cell()),
+            grid.height());
+    }
+
+    /**
+     * {@code home} if it is safe; else the highest safe spot nearest to the center {@code (cx, cz)}, searching
+     * around {@code height}; else {@code null}. The world is {@code home}'s.
+     */
+    public static Location find(Location home, int cx, int cz, int height) {
+        World world = home.getWorld();
         if (isSafe(home)) {
             return home;
         }
-        int cx = grid.centerX(island.cell());
-        int cz = grid.centerZ(island.cell());
         for (int ring = 0; ring <= SEARCH_REACH; ring++) {
             for (int dx = -ring; dx <= ring; dx++) {
                 for (int dz = -ring; dz <= ring; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) {
                         continue;
                     }
-                    Location spot = highestSafe(world, cx + dx, cz + dz, grid.height());
+                    Location spot = highestSafe(world, cx + dx, cz + dz, height);
                     if (spot != null) {
                         spot.setYaw(home.getYaw());
                         spot.setPitch(home.getPitch());

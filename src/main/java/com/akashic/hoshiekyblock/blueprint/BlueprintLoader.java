@@ -32,6 +32,12 @@ public final class BlueprintLoader {
      */
     public static ResolvedBlueprint load(Path folder, String id, int radius, int height, int worldHeight,
         Logger logger) {
+        return load(folder, id, BUNDLED, radius, height, worldHeight, logger);
+    }
+
+    /** Like the other, with {@code fallback} as the model in the jar used when {@code id} is missing or broken. */
+    public static ResolvedBlueprint load(Path folder, String id, String fallback, int radius, int height,
+        int worldHeight, Logger logger) {
         Path file = folder.resolve(id + ".yml");
         if (Files.isRegularFile(file)) {
             try {
@@ -44,24 +50,30 @@ public final class BlueprintLoader {
                 return blueprint;
             } catch (IOException | InvalidConfigurationException | RuntimeException e) {
                 logger.log(Level.SEVERE, "O modelo " + file + " tem um erro: " + e.getMessage()
-                    + ". Usando o modelo padrão embutido até que seja corrigido.", e instanceof RuntimeException ? null : e);
+                    + ". Usando o modelo '" + fallback + "' embutido até que seja corrigido.",
+                    e instanceof RuntimeException ? null : e);
             }
         } else {
-            logger.warning("O modelo '" + id + "' não existe em " + folder + "; usando o modelo padrão embutido.");
+            logger.warning("O modelo '" + id + "' não existe em " + folder + "; usando o modelo '" + fallback
+                + "' embutido.");
         }
-        return bundled(radius, height, worldHeight);
+        return bundled(fallback, radius, height, worldHeight);
     }
 
     /** The model inside the jar; a failure here is a bug of the plugin. */
     public static ResolvedBlueprint bundled(int radius, int height, int worldHeight) {
-        try (InputStream in = BlueprintLoader.class.getResourceAsStream("/modelos/" + BUNDLED + ".yml")) {
+        return bundled(BUNDLED, radius, height, worldHeight);
+    }
+
+    /** A model inside the jar ({@code padrao}, {@code nether}, {@code end}); a failure here is a bug of the plugin. */
+    public static ResolvedBlueprint bundled(String id, int radius, int height, int worldHeight) {
+        try (InputStream in = BlueprintLoader.class.getResourceAsStream("/modelos/" + id + ".yml")) {
             if (in == null) {
-                throw new IllegalStateException("modelos/" + BUNDLED + ".yml ausente do jar");
+                throw new IllegalStateException("modelos/" + id + ".yml ausente do jar");
             }
             YamlConfiguration yaml = new YamlConfiguration();
             yaml.loadFromString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-            return check(ResolvedBlueprint.resolve(BlueprintParser.parse(BUNDLED, yaml)), radius, height,
-                worldHeight);
+            return check(ResolvedBlueprint.resolve(BlueprintParser.parse(id, yaml)), radius, height, worldHeight);
         } catch (IOException | InvalidConfigurationException e) {
             throw new IllegalStateException("não foi possível ler o modelo embutido", e);
         }
