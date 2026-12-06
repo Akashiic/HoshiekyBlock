@@ -38,6 +38,8 @@ equipe e volta para casa quando quiser.
   Nether; a ilha do Nether tem a moldura do portal do End.
 - 🌋 **Lava salva**: se a lava inicial vira obsidiana sem querer, um holograma avisa que um balde vazio a traz de
   volta.
+- 💬 **Chat caprichado**: painéis e cartões centralizados com as larguras reais das letras do cliente 1.7.10, e
+  mensagens longas quebradas entre palavras (nunca cortadas no meio).
 - 🌀 **Teleporte com carga**: alguns segundos parado, com boss bar e espiral de portal; andar ou levar dano cancela.
 - 🛡️ **Proteção automática**: só a equipe mexe na ilha. Ninguém constrói entre as ilhas.
 - 💾 **Seguro**: cada ilha num arquivo, gravado em segundo plano sem nunca deixar arquivo pela metade; se o servidor
@@ -109,13 +111,15 @@ Nada mais é obrigatório.
 | **NecroTempus** (mod, servidor e cliente) | Títulos, action bar e boss bar. Sem ele, os títulos vão para o chat. |
 | **Kunftig** (mod) | Partículas modernas (`END_ROD`, pétalas de cerejeira...) e o holograma da obsidiana. Sem ele, as partículas do 1.7.10 e o aviso pelo chat. |
 | **Multiverse-Core** | `/mv tp`, `/mvm set` e o resto no mundo das ilhas. Sem ele, o plugin carrega o mundo sozinho. |
+| **Ex Nihilo** e família (mods) | As travas de craft do `missoes.yml` de fábrica. Sem eles, as travas desses itens são ignoradas (uma linha no console). |
 
 > **Nether e End:** os mundos `hoshieky_ilhas/dimensions/nether` e `hoshieky_ilhas/dimensions/the_end` também são
 > criados sozinhos, dentro da pasta do mundo das ilhas, e registrados no Multiverse-Core. Para não tê-los, ponha
 > `ativo: false` em `dimensoes` no `config.yml` antes de ligar o servidor.
 
-> **GriefPreventionPlus:** desligue-o no mundo das ilhas (`hoshieky_ilhas` em `GriefPrevention.Claims.DisabledWorlds`,
-> no `plugins/GriefPreventionData/config.yml`). Com ele ligado, a opção `LimitSkyTrees` faz as mudas sumirem e
+> **GriefPreventionPlus:** desligue-o nos mundos das ilhas (`hoshieky_ilhas`, `hoshieky_ilhas/dimensions/nether` e
+> `hoshieky_ilhas/dimensions/the_end` em `GriefPrevention.Claims.DisabledWorlds`, no
+> `plugins/GriefPreventionData/config.yml`). Com ele ligado, a opção `LimitSkyTrees` faz as mudas sumirem e
 > voltarem para o inventário. As ilhas já são protegidas por este plugin, e ele avisa no console se faltar isso.
 
 O plugin é detectado e se adapta sozinho: no console aparece, por exemplo,
@@ -134,7 +138,8 @@ Os arquivos ficam em `plugins/HoshiekyBlock/`; depois de editar, `/hb recarregar
 | `mensagens.yml` | Todo texto que o jogador vê, com cores `&`. Uma mensagem vazia não é enviada. |
 | `modelos/padrao.yml` | O desenho da ilha e os itens do baú. |
 | `modelos/nether.yml`, `modelos/end.yml` | As ilhas do Nether e do End. |
-| `dados/ilhas/*.yml` | Uma ilha por arquivo (dono, membros, ponto de chegada). |
+| `missoes.yml` | As etapas, as missões e as travas de craft. |
+| `dados/ilhas/*.yml` | Uma ilha por arquivo (dono, membros, ponto de chegada, visitas, gerador, missões feitas, dimensões construídas). |
 
 Os pontos principais do `config.yml`:
 
@@ -171,8 +176,24 @@ vez que alguém do time vai até lá.
   Ex Nihilo, que dão as varas e as pérolas dos olhos.)
 - A proteção, a equipe e as visitas valem igual nas três: quem não pode entrar na ilha não passa pelo portal dela.
   Itens e mobs não atravessam portais, e quem morre no Nether ou no End renasce na ilha.
+- Quando ninguém está no Nether ou no End, o servidor descarrega esse mundo para poupar memória; o plugin o carrega de
+  novo sozinho quando alguém volta.
 
-As missões ficam em `missoes.yml`: etapas em ordem, cada uma com missões (o que entregar e a recompensa) e o nível
+### ⛏️ Gerador de minérios
+
+Água e lava fazem pedregulho, como sempre; às vezes, no lugar dele, sai um minério. As chances dependem do nível do
+gerador da ilha (`gerador.niveis`, níveis 1 a 4). Toda ilha começa no nível 1 e sobe ao terminar as etapas das missões;
+a staff muda com `/hb gerador <jogador> [nível]`. As chances aparecem com o mouse em cima do nível, no `/ilha missoes`.
+
+### 🌋 Lava salva
+
+Quando a lava vira obsidiana numa ilha, aparece um holograma em cima dela (ou um aviso no chat, sem o Kunftig). Um balde
+vazio na obsidiana da sua ilha a derrete de volta em lava. Só vale para obsidiana solta (sem outra obsidiana a até 2
+blocos), para ninguém desmontar um portal por engano.
+
+### 📜 Missões
+
+As missões são da ilha: a equipe toda progride junta. As missões ficam em `missoes.yml`: etapas em ordem, cada uma com missões (o que entregar e a recompensa) e o nível
 do gerador ao terminar. Em `travas`, um item só pode ser fabricado no mundo das ilhas depois de uma etapa:
 
 ```yaml
@@ -266,7 +287,8 @@ O jar sai em `build/libs/`. O `build` roda os testes (grade em espiral, modelos,
 - **Kunftig**: `libs/kunftig-api-*.jar` é compilado no mesmo commit do mod de produção, para nunca chamar algo que o
   servidor não tem: `scripts/build-kunftig-api.sh <repositório Kunftig> <commit>`.
 - **Teste num servidor de verdade**: `scripts/teste-servidor/` tem bots que entram num Crucible e usam todos os
-  comandos, e um verificador que confere bloco a bloco as ilhas gravadas no mundo.
+  comandos (equipe, convites, morte no void, boss bars, missões, travas com o Ex Nihilo de verdade, Nether e End), e
+  um verificador que confere bloco a bloco as ilhas gravadas no mundo.
 
 ```
 src/main/java/com/akashic/hoshiekyblock/
@@ -276,9 +298,12 @@ src/main/java/com/akashic/hoshiekyblock/
 ├── island/      ilhas, registro, gravação, criação animada e as ações do /ilha
 ├── teleport/    teleporte com carga e busca de lugar seguro
 ├── invite/      convites com prazo
-├── fx/          títulos, boss bar, action bar, partículas (Kunftig ou Crucible) e sons
+├── fx/          títulos, boss bar, action bar, partículas (Kunftig ou Crucible), hologramas e sons
+├── generator/   tabela de minérios do gerador
+├── mission/     missões, etapas, travas de craft e progresso na action bar
+├── config/      leitura do config.yml e do mensagens.yml
 ├── command/     /ilha e /hoshiekyblock
-├── listener/    proteção e eventos de jogador
+├── listener/    proteção, visitas, portais, gerador, obsidiana, travas e eventos de jogador
 ├── world/       mundo de void, Nether e End das ilhas, portais e Multiverse
 └── text/        cores, centralização no chat e botões clicáveis
 ```
