@@ -70,7 +70,7 @@ public final class GeneratorTable {
     public record Drop(Block block, double chance) {}
 
     /** At or below this chance (percent) a block is rare: the team hears and sees it. */
-    public static final double RARE_CHANCE = 0.5;
+    public static final double RARE_CHANCE = 1;
 
     private final NavigableMap<Integer, List<Drop>> levels;
 

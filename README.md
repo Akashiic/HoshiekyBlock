@@ -153,7 +153,7 @@ teleporte:
   espera-segundos: 3
 gerador:
   niveis:              # chance (%) de cada minério no lugar do pedregulho, por nível
-    1: {COAL_ORE: 3, IRON_ORE: 1}
+    1: {COAL_ORE: 8, IRON_ORE: 4}
 obsidiana:
   balde-devolve-lava: true   # balde vazio na obsidiana da ilha devolve a lava
   holograma: true            # holograma explicando isso quando a lava vira obsidiana

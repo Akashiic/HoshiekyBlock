@@ -47,29 +47,30 @@ gerador:
   # Toda ilha começa no nível 1; as missões sobem o nível. /hb gerador <jogador> <nível> muda na mão.
   # Blocos: nome do Bukkit (IRON_ORE), com data (WOOL:14), ou o id numérico (minérios de mods: 4093:2).
   niveis:
+    # Nível 1: 1 minério a cada ~8 blocos; nível 4: quase 1 a cada 3.
     1:
-      COAL_ORE: 3
-      IRON_ORE: 1
+      COAL_ORE: 8
+      IRON_ORE: 4
     2:
-      COAL_ORE: 4
-      IRON_ORE: 2.5
-      REDSTONE_ORE: 1
-      GOLD_ORE: 0.5
-    3:
-      COAL_ORE: 4
-      IRON_ORE: 3.5
-      REDSTONE_ORE: 1.5
-      GOLD_ORE: 1.2
-      LAPIS_ORE: 0.8
-      DIAMOND_ORE: 0.15
-    4:
-      COAL_ORE: 4
-      IRON_ORE: 4.5
-      REDSTONE_ORE: 2
+      COAL_ORE: 9
+      IRON_ORE: 6
+      REDSTONE_ORE: 3
       GOLD_ORE: 2
-      LAPIS_ORE: 1.2
-      DIAMOND_ORE: 0.4
-      EMERALD_ORE: 0.15
+    3:
+      COAL_ORE: 9
+      IRON_ORE: 7
+      REDSTONE_ORE: 4
+      GOLD_ORE: 3
+      LAPIS_ORE: 2
+      DIAMOND_ORE: 0.5
+    4:
+      COAL_ORE: 9
+      IRON_ORE: 8
+      REDSTONE_ORE: 4
+      GOLD_ORE: 4
+      LAPIS_ORE: 3
+      DIAMOND_ORE: 1
+      EMERALD_ORE: 0.4
 
 obsidiana:
   # Clicar com um balde vazio numa obsidiana da sua ilha tira a obsidiana e devolve o balde de lava.

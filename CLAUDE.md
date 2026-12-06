@@ -52,7 +52,9 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   300 ms or the lava would be poured right back.
 * **Generator**: same trick as the obsidian (no hardening event): `GeneratorListener` watches the spot where lava
   flows and the flowing lava next to flowing water, and on the next tick a spot that became cobblestone/stone is
-  rolled against `gerador.niveis` for the island's `generatorLevel` (saved as `gerador.nivel`). Crucible's
+  rolled against `gerador.niveis` for the island's `generatorLevel` (saved as `gerador.nivel`). Measured on a real
+  Crucible with `scripts/teste-servidor/gerador.js`: the rates match the config (the old defaults, 4% and 8% at
+  levels 1-2, felt like nothing to players). Crucible's
   `Material.matchMaterial` needs the server (Cauldron API), so `GeneratorTable` tries `Material.valueOf` first.
 * **Missions**: `missoes.yml` (`mission/MissionBook`) holds stages in order; missions belong to the island
   (`Island#missionsDone`, saved as `missoes.feitas`), so the whole team progresses. A finished stage sets the
