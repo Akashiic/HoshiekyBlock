@@ -87,7 +87,7 @@ public final class IslandCommand implements TabExecutor {
         }
         switch (sub) {
             case CRIAR -> plugin.islands().create(player);
-            case CASA -> plugin.islands().home(player);
+            case CASA -> plugin.islands().home(player, args.length >= 2 ? args[1] : null);
             case ADICIONAR -> {
                 if (args.length < 2) {
                     plugin.messages().chat(player, "geral.uso", "uso", "/ilha adicionar <jogador>");
@@ -102,7 +102,7 @@ public final class IslandCommand implements TabExecutor {
                     plugin.islands().remove(player, args[1]);
                 }
             }
-            case SAIR -> plugin.islands().leave(player);
+            case SAIR -> plugin.islands().leave(player, args.length >= 2 ? args[1] : null);
             case DEFINIRCASA -> plugin.islands().setHome(player);
             case AJUDA -> help.show(player);
             case ACEITAR -> plugin.islands().accept(player);
@@ -129,16 +129,25 @@ public final class IslandCommand implements TabExecutor {
         if (args.length == 2) {
             Sub sub = Sub.of(args[0]);
             String prefix = args[1].toLowerCase(Locale.ROOT);
-            Island island = plugin.registry().ofPlayer(player.getUniqueId());
-            if (sub == Sub.ADICIONAR) {
+            UUID id = player.getUniqueId();
+            Island island = plugin.registry().owned(id);
+            if (sub == Sub.ADICIONAR && island != null) {
                 for (Player online : Bukkit.getOnlinePlayers()) {
                     if (!online.equals(player) && player.canSee(online)
                         && online.getName().toLowerCase(Locale.ROOT).startsWith(prefix)
-                        && plugin.registry().ofPlayer(online.getUniqueId()) == null) {
+                        && !island.isTeam(online.getUniqueId())) {
                         out.add(online.getName());
                     }
                 }
-            } else if (sub == Sub.REMOVER && island != null && island.isOwner(player.getUniqueId())) {
+            } else if (sub == Sub.CASA || sub == Sub.SAIR) {
+                List<Island> islands = sub == Sub.CASA ? plugin.registry().islandsOf(id)
+                    : plugin.registry().memberships(id);
+                for (Island each : islands) {
+                    if (each.ownerName().toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                        out.add(each.ownerName());
+                    }
+                }
+            } else if (sub == Sub.REMOVER && island != null) {
                 for (UUID member : island.members().keySet()) {
                     String name = island.nameOf(member);
                     if (name.toLowerCase(Locale.ROOT).startsWith(prefix)) {

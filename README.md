@@ -58,10 +58,10 @@ O modelo é um arquivo de texto (`modelos/padrao.yml`) que dá para editar: veja
 |---|---|
 | `/ilha` | Abre o painel da ilha (passe o mouse nos comandos para ver a explicação, clique para usar). |
 | `/ilha criar` | Cria a sua ilha. |
-| `/ilha casa` | Leva você para a sua ilha (fique parado alguns segundos). |
-| `/ilha adicionar <jogador>` | Convida um jogador online para a equipe. |
+| `/ilha casa [dono]` | Leva você para a sua ilha, ou para a de um amigo com o nome dele (fique parado alguns segundos). |
+| `/ilha adicionar <jogador>` | Convida um jogador online para a equipe (mesmo que ele já tenha a ilha dele). |
 | `/ilha remover <jogador>` | Tira um membro da equipe (só o dono). |
-| `/ilha sair` | Sai da ilha em que você é membro (pede confirmação). |
+| `/ilha sair [dono]` | Sai da ilha de um amigo em que você é membro (pede confirmação; a sua ilha continua sua). |
 | `/ilha definircasa` | Muda o ponto de chegada da ilha para onde você está (só o dono). |
 
 `aceitar` e `recusar` existem, mas o jogador nem precisa decorar: são os botões do convite.

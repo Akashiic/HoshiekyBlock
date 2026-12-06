@@ -40,9 +40,10 @@ public final class PlayerListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        Island island = plugin.registry().ofPlayer(player.getUniqueId());
-        if (island != null && island.rename(player.getUniqueId(), player.getName())) {
-            plugin.storage().save(island);
+        for (Island island : plugin.registry().islandsOf(player.getUniqueId())) {
+            if (island.rename(player.getUniqueId(), player.getName())) {
+                plugin.storage().save(island);
+            }
         }
         track(player, player.getLocation(), false);
     }
@@ -103,7 +104,7 @@ public final class PlayerListener implements Listener {
     public void onRespawn(PlayerRespawnEvent event) {
         Player player = event.getPlayer();
         if (plugin.islands().takeArrivalOnRespawn(player.getUniqueId())) {
-            Island fresh = plugin.registry().ofPlayer(player.getUniqueId());
+            Island fresh = plugin.registry().owned(player.getUniqueId());
             if (fresh != null) {
                 event.setRespawnLocation(plugin.islands().safeHome(fresh));
                 return;
@@ -113,7 +114,12 @@ public final class PlayerListener implements Listener {
             || player.getWorld() != plugin.islandWorld().world()) {
             return;
         }
-        Island island = plugin.registry().ofPlayer(player.getUniqueId());
+        // Dying on a teammate's island brings you back there; elsewhere, to your own (or first) island.
+        UUID lastIsland = standingOn.get(player.getUniqueId());
+        Island island = lastIsland == null ? null : plugin.registry().byId(lastIsland);
+        if (island == null || !island.isTeam(player.getUniqueId())) {
+            island = plugin.registry().primary(player.getUniqueId());
+        }
         if (island != null && !plugin.islands().isCreating(island.owner())) {
             event.setRespawnLocation(plugin.islands().safeHome(island));
         }
