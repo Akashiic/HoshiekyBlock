@@ -31,6 +31,8 @@ equipe e volta para casa quando quiser.
 - 🧑‍🤝‍🧑 **Jogar junto**: cada um tem a sua ilha e pode entrar na dos amigos; visitas a outras ilhas (que o dono
   pode trancar).
 - ⛏️ **Gerador de minérios**: o gerador de pedregulho às vezes faz um minério, melhor a cada nível da ilha.
+- 📜 **Missões em etapas**: entregar itens dá prêmios; cada etapa terminada sobe o gerador e pode liberar crafts
+  travados (bom para segurar os mods até o jogador passar pelo começo vanilla).
 - 🌋 **Lava salva**: se a lava inicial vira obsidiana sem querer, um holograma avisa que um balde vazio a traz de
   volta.
 - 🌀 **Teleporte com carga**: alguns segundos parado, com boss bar e espiral de portal; andar ou levar dano cancela.
@@ -65,6 +67,7 @@ O modelo é um arquivo de texto (`modelos/padrao.yml`) que dá para editar: veja
 | `/ilha criar` | Cria a sua ilha. |
 | `/ilha casa [dono]` | Leva você para a sua ilha, ou para a de um amigo com o nome dele (fique parado alguns segundos). |
 | `/ilha equipe [dono]` | Mostra a equipe: o dono, os membros, quem está online e se as visitas estão abertas. |
+| `/ilha missoes` | Mostra as missões da etapa atual; clique numa missão (ou `/ilha missoes <id>`) para entregar os itens. |
 | `/ilha visitar <jogador>` | Vai até a ilha de outro jogador só para olhar (visitantes não mexem em nada). |
 | `/ilha adicionar <jogador>` | Convida um jogador online para a equipe (mesmo que ele já tenha a ilha dele). |
 | `/ilha remover <jogador>` | Tira um membro da equipe (só o dono). |
@@ -88,6 +91,7 @@ alguém), `gerador <jogador> [nível]` (ver ou mudar o nível do gerador) e `rec
 | `hoshiekyblock.admin` | OP | Usar o `/hoshiekyblock`. |
 | `hoshiekyblock.admin.protecao` | OP | Construir em qualquer lugar do mundo das ilhas. |
 | `hoshiekyblock.admin.visitar` | OP | Visitar ilhas trancadas. |
+| `hoshiekyblock.admin.crafts` | OP | Fabricar itens travados pelas missões. |
 
 ## 🚀 Instalação
 
@@ -138,6 +142,23 @@ obsidiana:
   holograma: true            # holograma explicando isso quando a lava vira obsidiana
 ```
 
+As missões ficam em `missoes.yml`: etapas em ordem, cada uma com missões (o que entregar e a recompensa) e o nível
+do gerador ao terminar. Em `travas`, um item só pode ser fabricado no mundo das ilhas depois de uma etapa:
+
+```yaml
+etapas:
+  1:
+    nome: "Primeiros Passos"
+    gerador: 2
+    missoes:
+      pedra:
+        nome: "Pedreiro"
+        entregar: {COBBLESTONE: 64}
+        recompensa: {itens: {IRON_INGOT: 2}, xp: 20}
+travas:
+  "exnihilo:sifting_table": 1
+```
+
 > A `distancia` e a `altura` ficam **travadas** depois que a primeira ilha existe (em `dados/grade.yml`): mudar a
 > distância depois tiraria a proteção do lugar das ilhas. O console avisa se alguém tentar.
 
@@ -184,6 +205,9 @@ python3 scripts/render-ilha.py plugins/HoshiekyBlock/modelos/meu-modelo.yml prev
 | Tentou mexer no que não é seu | Aviso na action bar e fumaça no bloco. |
 | Gerador fez um minério | Brilho no bloco; num minério raro (diamante, esmeralda), faíscas, duas notas e aviso na action bar para a equipe perto. |
 | Lava virou obsidiana | Holograma em cima da obsidiana, faíscas roxas e uma nota; com o balde vazio, a obsidiana derrete em lava e chamas. |
+| Missão completa | Acorde de notas e anel de faíscas verdes; a equipe online recebe um aviso. |
+| Etapa completa | Título *Etapa completa* para a equipe toda, fanfarra, aviso do novo nível do gerador e dos crafts liberados. |
+| Craft travado | O resultado não aparece e a action bar diz em que etapa ele abre. |
 | `/ilha transferir` | O novo dono recebe o título *A ilha é sua!* e uma fanfarra. |
 
 ## 🛠️ Para desenvolvedores

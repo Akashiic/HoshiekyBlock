@@ -1,5 +1,6 @@
 package com.akashic.hoshiekyblock.island;
 
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 
@@ -36,6 +37,7 @@ public final class IslandCodec {
         yaml.set("casa.pitch", (double) home.pitch());
         yaml.set("visitas-trancadas", island.locked());
         yaml.set("gerador.nivel", island.generatorLevel());
+        yaml.set("missoes.feitas", new ArrayList<>(island.missionsDone()));
         return yaml.saveToString();
     }
 
@@ -66,6 +68,9 @@ public final class IslandCodec {
         }
         island.setLocked(yaml.getBoolean("visitas-trancadas", false));
         island.setGeneratorLevel(Math.max(1, yaml.getInt("gerador.nivel", 1)));
+        for (String mission : yaml.getStringList("missoes.feitas")) {
+            island.completeMission(mission);
+        }
         ConfigurationSection members = yaml.getConfigurationSection("membros");
         if (members != null) {
             for (String key : members.getKeys(false)) {

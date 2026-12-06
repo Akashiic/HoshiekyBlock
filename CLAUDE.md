@@ -1,7 +1,7 @@
 # HoshiekyBlock: context for whoever works in this repository
 
 SkyBlock Bukkit plugin for the production **Crucible 1.7.10** server (Java 21), Portuguese-facing. Scope is kept
-small on purpose (the owner asked for few commands and a lot of polish): a void world, `/ilha criar | casa |
+small on purpose (the owner asked for few commands and a lot of polish): a void world, `/ilha criar | casa | equipe | missoes | visitar | trancar | transferir |
 adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's buttons), protection, and effects
 (title, boss bar, action bar, particles, sound) on every action.
 
@@ -42,6 +42,12 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   flows and the flowing lava next to flowing water, and on the next tick a spot that became cobblestone/stone is
   rolled against `gerador.niveis` for the island's `generatorLevel` (saved as `gerador.nivel`). Crucible's
   `Material.matchMaterial` needs the server (Cauldron API), so `GeneratorTable` tries `Material.valueOf` first.
+* **Missions**: `missoes.yml` (`mission/MissionBook`) holds stages in order; missions belong to the island
+  (`Island#missionsDone`, saved as `missoes.feitas`), so the whole team progresses. A finished stage sets the
+  generator to its `gerador` level. `travas` locks crafts in the island world until a stage is done
+  (`CraftLockListener`, PrepareItemCraftEvent). Ex Nihilo recipe *changes* are not done here: the owner's
+  MirrorProgress plugin applies per-world CraftTweaker scripts (`crafts/<grupo>/*.zs`). Item ids accept Forge names
+  (`modid:name` -> Crucible's `MODID_NAME` material).
 * A player who is dead cannot be teleported (`teleportNow` returns false); an island finished while its owner is
   dead makes them respawn on it.
 

@@ -285,6 +285,15 @@ public final class Effects {
         });
     }
 
+    /** A mission done: a rising three-note chime and a ring of happy villager sparks. */
+    public void missionDone(Player player) {
+        chime(player, 10, 3);
+        Location feet = player.getLocation().add(0, 0.2, 0);
+        for (double[] v : Shapes.sphere(20)) {
+            particles.point(FxParticle.HAPPY_VILLAGER, feet.clone().add(v[0] * 1.1, Math.abs(v[1]) * 1.6, v[2] * 1.1));
+        }
+    }
+
     private void later(long ticks, Runnable action) {
         if (ticks <= 0) {
             action.run();

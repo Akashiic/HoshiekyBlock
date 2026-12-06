@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 
 import com.akashic.hoshiekyblock.HoshiekyBlockPlugin;
 import com.akashic.hoshiekyblock.island.Island;
+import com.akashic.hoshiekyblock.mission.MissionBook;
 
 /** {@code /ilha}: the players' command. Every subcommand has a Portuguese name and an English alias. */
 public final class IslandCommand implements TabExecutor {
@@ -22,6 +23,7 @@ public final class IslandCommand implements TabExecutor {
         CRIAR(true, "criar", "create"),
         CASA(true, "casa", "home", "h"),
         EQUIPE(true, "equipe", "team", "membros", "members"),
+        MISSOES(true, "missoes", "missões", "desafios", "missions", "challenges"),
         VISITAR(true, "visitar", "visit", "v"),
         ADICIONAR(true, "adicionar", "add", "convidar", "invite"),
         REMOVER(true, "remover", "remove", "expulsar", "kick"),
@@ -115,6 +117,13 @@ public final class IslandCommand implements TabExecutor {
                 }
             }
             case TRANCAR -> plugin.visits().toggleLock(player);
+            case MISSOES -> {
+                if (args.length >= 2) {
+                    plugin.missions().complete(player, args[1]);
+                } else {
+                    plugin.missions().show(player);
+                }
+            }
             case REMOVER -> {
                 if (args.length < 2) {
                     plugin.messages().chat(player, "geral.uso", "uso", "/ilha remover <jogador>");
@@ -173,6 +182,18 @@ public final class IslandCommand implements TabExecutor {
                 for (Island each : islands) {
                     if (each.ownerName().toLowerCase(Locale.ROOT).startsWith(prefix)) {
                         out.add(each.ownerName());
+                    }
+                }
+            } else if (sub == Sub.MISSOES) {
+                Island working = plugin.missions().islandFor(player);
+                MissionBook book = plugin.missionBook();
+                int current = working == null ? 0 : book.currentIndex(working.missionsDone());
+                if (current < book.stages().size()) {
+                    for (MissionBook.Mission mission : book.stages().get(current).missions()) {
+                        if ((working == null || !working.missionsDone().contains(mission.id()))
+                            && mission.id().toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                            out.add(mission.id());
+                        }
                     }
                 }
             } else if ((sub == Sub.REMOVER || sub == Sub.TRANSFERIR) && island != null) {

@@ -38,6 +38,11 @@ class IslandCodecTest {
         assertEquals(1, back.generatorLevel());
         island.setGeneratorLevel(3);
         assertEquals(3, IslandCodec.decode(IslandCodec.encode(island)).generatorLevel(), "generator level kept");
+        assertTrue(back.missionsDone().isEmpty());
+        island.completeMission("madeira");
+        island.completeMission("pedra");
+        assertEquals(java.util.List.of("madeira", "pedra"),
+            java.util.List.copyOf(IslandCodec.decode(IslandCodec.encode(island)).missionsDone()), "missions kept");
     }
 
     @Test
