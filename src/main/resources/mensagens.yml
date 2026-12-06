@@ -254,6 +254,11 @@ missoes:
   equipe-completou: "&b{jogador} &7completou a missão &f{nome}&7."
   botao-ver: "&b&n[ver missões]"
   dica-ver: "&7Clique para ver as missões"
+  # Progresso na action bar enquanto o jogador joga (ao pegar, fabricar ou tirar da fornalha um item de missão).
+  # Deixe acao: "" para desligar.
+  acao: "&6✦ &f{missao} &8│ {barra} &f{tem}&8/&7{precisa} &7{item}"
+  acao-cheia: "&a■"
+  acao-vazia: "&8■"
   # Aviso quando os itens no inventário já completam uma missão (deixe "" para não avisar).
   pronta: "&e✦ &fA missão &e{nome} &festá pronta!"
   pronta-barra: "&e✦ &f{nome} &epronta! &7/ilha missoes"

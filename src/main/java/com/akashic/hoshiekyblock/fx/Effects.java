@@ -1,8 +1,12 @@
 package com.akashic.hoshiekyblock.fx;
 
+import org.bukkit.Color;
+import org.bukkit.FireworkEffect;
 import org.bukkit.Location;
 import org.bukkit.Sound;
+import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
@@ -291,6 +295,144 @@ public final class Effects {
         Location feet = player.getLocation().add(0, 0.2, 0);
         for (double[] v : Shapes.sphere(20)) {
             particles.point(FxParticle.HAPPY_VILLAGER, feet.clone().add(v[0] * 1.1, Math.abs(v[1]) * 1.6, v[2] * 1.1));
+        }
+    }
+
+    /** A mission passed a quarter of the way: one soft note, higher at each quarter. */
+    public void missionQuarter(Player player, int quarter) {
+        sounds.play(player, Sound.NOTE_PLING, 0.35f, Shapes.notePitch(8 + quarter * 3));
+    }
+
+    /** The items of a mission are all there: two bright notes and a few sparks around the player. */
+    public void missionReady(Player player) {
+        sounds.play(player, Sound.ORB_PICKUP, 0.6f, 1.6f);
+        later(3, () -> {
+            if (player.isOnline()) {
+                sounds.play(player, Sound.NOTE_PLING, 0.7f, Shapes.notePitch(19));
+            }
+        });
+        Location chest = player.getLocation().add(0, 1.1, 0);
+        for (double[] p : Shapes.ring(12, 0.8, 0)) {
+            particles.point(FxParticle.CRIT_MAGIC, chest.clone().add(p[0], 0, p[1]));
+        }
+    }
+
+    /**
+     * A stage finished, the big moment (about 3 s): a golden shockwave on the ground, three strands of light that rise
+     * around the player and close above their head, a burst of sparks, real fireworks in the island's colors and a
+     * fanfare that ends on a chord. Everything follows the player if they move.
+     */
+    public void stageComplete(Player player) {
+        sounds.play(player, Sound.LEVEL_UP, 1.0f, 0.8f);
+        int[] fanfare = {12, 16, 19, 24, 19, 24, 28};
+        int[] at = {0, 4, 8, 12, 20, 24, 28};
+        for (int i = 0; i < fanfare.length; i++) {
+            int note = fanfare[i];
+            later(at[i] + 4, () -> {
+                if (player.isOnline()) {
+                    sounds.play(player, Sound.NOTE_PLING, 0.9f, Shapes.notePitch(note));
+                }
+            });
+        }
+        later(32, () -> {
+            if (player.isOnline()) {
+                // The final chord: three notes at once.
+                for (int note : new int[]{12, 16, 19}) {
+                    sounds.play(player, Sound.NOTE_PIANO, 0.8f, Shapes.notePitch(note));
+                }
+                sounds.play(player, Sound.FIREWORK_LARGE_BLAST, 0.9f, 1.0f);
+            }
+        });
+        later(40, () -> {
+            if (player.isOnline()) {
+                sounds.play(player, Sound.FIREWORK_TWINKLE, 0.9f, 1.0f);
+            }
+        });
+
+        new BukkitRunnable() {
+            private int tick;
+
+            @Override
+            public void run() {
+                if (!player.isOnline() || tick > 70) {
+                    cancel();
+                    return;
+                }
+                Location feet = player.getLocation();
+                // 1) Shockwave: a golden ring that runs out over the ground.
+                if (tick <= 12) {
+                    double radius = 0.4 + tick * 0.3;
+                    for (double[] p : Shapes.ring(10 + tick * 2, radius, tick * 0.2)) {
+                        particles.dust(feet.clone().add(p[0], 0.15, p[1]), GOLD);
+                    }
+                    if (tick % 3 == 0) {
+                        particles.spawn(FxParticle.CLOUD, feet.clone().add(0, 0.1, 0), 4, radius * 0.6, 0, radius * 0.6,
+                            0.01);
+                    }
+                }
+                // 2) Three strands of light rise around the player and close above the head.
+                if (tick <= 30) {
+                    double progress = tick / 30.0;
+                    double height = progress * 3.0;
+                    double radius = 1.1 * (1 - progress * 0.85);
+                    for (int strand = 0; strand < 3; strand++) {
+                        double a = tick * 0.42 + strand * (Math.PI * 2 / 3);
+                        Location point = feet.clone().add(Math.cos(a) * radius, height, Math.sin(a) * radius);
+                        particles.point(FxParticle.END_ROD, point);
+                        particles.dust(point, strand == 0 ? GOLD : strand == 1 ? LIME : AQUA);
+                    }
+                    if (tick % 2 == 0) {
+                        particles.spawn(FxParticle.ENCHANT, feet.clone().add(0, 1, 0), 6, 0.8, 0.6, 0.8, 0.6);
+                    }
+                }
+                // 3) Burst where the strands meet, and the fireworks.
+                if (tick == 30) {
+                    Location top = feet.clone().add(0, 3.1, 0);
+                    for (double[] v : Shapes.sphere(40)) {
+                        particles.point(FxParticle.FIREWORK, top.clone().add(v[0] * 1.6, v[1] * 1.6, v[2] * 1.6));
+                    }
+                    particles.spawn(FxParticle.HAPPY_VILLAGER, feet.clone().add(0, 1, 0), 24, 1.6, 1, 1.6, 0);
+                    fireworks(feet);
+                }
+                // 4) A slow crown of gold over the head while the fireworks bloom.
+                if (tick > 30 && tick % 2 == 0) {
+                    Location head = feet.clone().add(0, 2.4, 0);
+                    for (double[] p : Shapes.ring(8, 0.55, tick * 0.15)) {
+                        particles.dust(head.clone().add(p[0], 0, p[1]), GOLD);
+                    }
+                }
+                tick++;
+            }
+        }.runTaskTimer(plugin, 1, 1);
+    }
+
+    /** Gold, green and aqua: the colors of the stage card. */
+    private static final int GOLD = 0xFFC83D;
+    private static final int LIME = 0x7CFF6B;
+    private static final int AQUA = 0x55FFFF;
+
+    /** Three real fireworks around the player, power 0 so they burst just above (they do no damage on 1.7.10). */
+    private void fireworks(Location feet) {
+        Color[][] palettes = {{Color.fromRGB(GOLD), Color.YELLOW}, {Color.fromRGB(LIME), Color.LIME},
+            {Color.fromRGB(AQUA), Color.AQUA}};
+        FireworkEffect.Type[] types = {FireworkEffect.Type.BALL_LARGE, FireworkEffect.Type.STAR,
+            FireworkEffect.Type.BURST};
+        double[][] spots = Shapes.ring(3, 2.2, 0.5);
+        for (int i = 0; i < 3; i++) {
+            int index = i;
+            later(i * 5L, () -> {
+                try {
+                    Location spot = feet.clone().add(spots[index][0], 0.5, spots[index][1]);
+                    Firework firework = spot.getWorld().spawn(spot, Firework.class);
+                    FireworkMeta meta = firework.getFireworkMeta();
+                    meta.addEffect(FireworkEffect.builder().with(types[index]).withColor(palettes[index])
+                        .withFade(Color.WHITE).withTrail().withFlicker().build());
+                    meta.setPower(0);
+                    firework.setFireworkMeta(meta);
+                } catch (RuntimeException | LinkageError e) {
+                    // No fireworks on this server: the particles are enough.
+                }
+            });
         }
     }
 

@@ -143,7 +143,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(obsidian, this);
         getServer().getPluginManager().registerEvents(new GeneratorListener(this), this);
         getServer().getPluginManager().registerEvents(new CraftLockListener(this), this);
-        getServer().getPluginManager().registerEvents(missions.watcher(), this);
+        getServer().getPluginManager().registerEvents(missions.tracker(), this);
 
         // Multiverse enables after this plugin (loadbefore); register the world once every plugin is up.
         if (settings.registerInMultiverse()) {

@@ -71,7 +71,7 @@ class ChatLayoutTest {
         }
         String prefix = Text.colorize(yaml.getString("prefixo"));
         List<String> wide = new ArrayList<>();
-        List<String> skip = List.of("etapa-descricao", "crafts-liberados", "pronta-barra", "craft-travado",
+        List<String> skip = List.of("etapa-descricao", "crafts-liberados", "pronta-barra", "craft-travado", "acao",
             "dica-", "item-", "recompensa-", "gerador-", "minerios", "itens", "nomes");
         for (String section : List.of("missoes", "gerador")) {
             ConfigurationSection s = yaml.getConfigurationSection(section);

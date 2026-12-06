@@ -36,16 +36,16 @@ public final class MissionService {
     static final int LISTED_CRAFTS = 6;
 
     private final HoshiekyBlockPlugin plugin;
-    private final ReadyWatcher watcher;
+    private final MissionTracker tracker;
 
     public MissionService(HoshiekyBlockPlugin plugin) {
         this.plugin = plugin;
-        this.watcher = new ReadyWatcher(plugin, this);
+        this.tracker = new MissionTracker(plugin, this);
     }
 
-    /** Tells players when what they carry finishes a mission; registered as a listener by the plugin. */
-    public ReadyWatcher watcher() {
-        return watcher;
+    /** Shows mission progress in the action bar as players play; registered as a listener by the plugin. */
+    public MissionTracker tracker() {
+        return tracker;
     }
 
     private Messages msg() {
@@ -258,6 +258,21 @@ public final class MissionService {
             String.valueOf(mission.deliver().size()));
     }
 
+    /** The missions of the island's current stage not done yet. */
+    public List<MissionBook.Mission> pendingMissions(Island island) {
+        MissionBook book = book();
+        int current = book.currentIndex(island.missionsDone());
+        List<MissionBook.Mission> out = new ArrayList<>();
+        if (current < book.stages().size()) {
+            for (MissionBook.Mission mission : book.stages().get(current).missions()) {
+                if (!island.missionsDone().contains(mission.id())) {
+                    out.add(mission);
+                }
+            }
+        }
+        return out;
+    }
+
     /** The missions of the island's current stage that the player could hand in right now. */
     public List<MissionBook.Mission> readyMissions(Player player, Island island) {
         MissionBook book = book();
@@ -406,7 +421,7 @@ public final class MissionService {
                 Components.legacy(" ".repeat(ChatCenter.centerPadding(button))),
                 Components.button(button, msg().text("missoes.dica-ver"), "/ilha missoes", true)));
             online.sendMessage(msg().text("ajuda.linha"));
-            plugin.effects().memberJoined(online);
+            plugin.effects().stageComplete(online);
         }
     }
 
@@ -454,7 +469,7 @@ public final class MissionService {
         return out;
     }
 
-    private static int count(PlayerInventory inventory, ItemKey item) {
+    static int count(PlayerInventory inventory, ItemKey item) {
         int total = 0;
         for (ItemStack stack : inventory.getContents()) {
             if (item.matches(stack)) {

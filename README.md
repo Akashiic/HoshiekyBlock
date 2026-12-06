@@ -209,9 +209,10 @@ python3 scripts/render-ilha.py plugins/HoshiekyBlock/modelos/meu-modelo.yml prev
 | Tentou mexer no que não é seu | Aviso na action bar e fumaça no bloco. |
 | Gerador fez um minério | Brilho no bloco; num minério raro (diamante, esmeralda), faíscas, duas notas e aviso na action bar para a equipe perto. |
 | Lava virou obsidiana | Holograma em cima da obsidiana, faíscas roxas e uma nota; com o balde vazio, a obsidiana derrete em lava e chamas. |
+| Pegou, fabricou ou tirou da fornalha um item de missão | Progresso na action bar: *✦ Lenhador │ ■■■■■□□□□□ 14/32 Tronco*; a cada quarto do caminho, uma nota mais aguda. |
 | Juntou os itens de uma missão | Aviso no chat com botão `[entregar]`, na action bar e um som (uma vez por missão). |
 | Missão completa | Acorde de notas, anel de faíscas verdes e aviso na action bar; a equipe online recebe um aviso. |
-| Etapa completa | Título *Etapa completa* para a equipe toda, fanfarra e um cartão centralizado no chat com o novo nível do gerador e os crafts liberados. |
+| Etapa completa | Título *Etapa completa* para a equipe toda; onda de choque dourada no chão, três fitas de luz subindo em espiral até explodirem numa esfera de faíscas, fogos de artifício em volta e uma coroa dourada girando; fanfarra, acorde e estouros; e um cartão centralizado no chat com o novo nível do gerador e os crafts liberados. |
 | Craft travado | O resultado não aparece e a action bar diz em que etapa ele abre. |
 | `/ilha transferir` | O novo dono recebe o título *A ilha é sua!* e uma fanfarra. |
 
