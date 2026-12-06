@@ -52,7 +52,8 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   (some are camelCase, e.g. `excompressum:heavySieve`). Locks on items of an absent mod give one console line.
   `MissionTracker` shows progress in the action bar: every 10 ticks it counts the mission items of the players in
   the island world and compares with its last look (the first look is only a baseline), and announces a ready mission
-  once. An event-based version (snapshot before pickup/craft, diff a tick later) showed nothing in game.
+  once. An event-based version (snapshot before pickup/craft, diff a tick later) showed nothing on a real Crucible
+  (checked with `scripts/teste-servidor/missoes.js`); the polling one works, also with the production plugins.
 * A player who is dead cannot be teleported (`teleportNow` returns false); an island finished while its owner is
   dead makes them respawn on it.
 

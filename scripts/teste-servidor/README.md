@@ -8,6 +8,7 @@ arquivos do mundo e confere se as ilhas ficaram idênticas ao modelo.
 | `cenario-1.js` | Hoshi cria a ilha, convida o Amigo, Amigo aceita e vai até a ilha, é removido, cria a dele; casa com espera cancelada por movimento; proteção (Hoshi tenta quebrar a grama da ilha do Amigo). Conta partículas, sons e pacotes do NecroTempus recebidos. |
 | `cenario-2.js` | (Depois do cenário 1: o Hoshi já tem ilha.) Convite recusado, convite expirado (use `convites.expiracao-segundos: 10`), aceito, `/ilha sair` com confirmação, criação e morte no void, renascendo na própria ilha. |
 | `cenario-3.js` | O jogador morre enquanto a ilha é construída e renasce nela. |
+| `missoes.js` | Dá itens ao Hoshi e confere a barra de progresso das missões na action bar, o aviso de missão pronta, a entrega das missões da etapa 1 e os efeitos de etapa completa (partículas, sons, fogos). Os pacotes do NecroTempus vêm em gzip. |
 | `bossbar.js` | Cria a ilha e usa `/ilha casa`, e confere que o último pacote de cada boss bar é a remoção (nenhuma barra fica presa na tela). |
 | `fml.js` | O aperto de mão FML (Forge 1.7.10, protocolo 2) que um servidor Forge exige do cliente. |
 | `verificar-ilhas.py` | Compara bloco a bloco (id e data) as ilhas gravadas com o modelo, e conta os itens do baú. Conhece os blocos do modelo padrão; para outros, acrescente o id em `IDS`. |
@@ -21,6 +22,7 @@ arquivos do mundo e confere se as ilhas ficaram idênticas ao modelo.
 3. Na primeira vez o Crucible baixa as bibliotecas. Três vêm de `github.com/juanmuscaria/maven/raw/...`; se essa URL
    for bloqueada na sua rede, baixe-as de `raw.githubusercontent.com/juanmuscaria/maven/master/` (o
    `server-1.7.10.jar` e o `KImagine` ficam em `ThermosLibs/`) e grave ao lado de cada jar um `.md5` com o hash.
+   O LuckPerms de produção usa MySQL: no teste, ponha `storage-method: h2`.
 4. Rode com a entrada do console num FIFO, para os cenários poderem mandar comandos:
    ```bash
    mkfifo console.fifo && (sleep infinity > console.fifo &) && java @java9args.txt -jar server.jar nogui < console.fifo
