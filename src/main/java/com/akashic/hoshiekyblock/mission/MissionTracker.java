@@ -6,17 +6,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.logging.Level;
 
-import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.CraftItemEvent;
-import org.bukkit.event.inventory.FurnaceExtractEvent;
-import org.bukkit.event.inventory.InventoryCloseEvent;
-import org.bukkit.event.player.PlayerDropItemEvent;
-import org.bukkit.event.player.PlayerPickupItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 import com.akashic.hoshiekyblock.HoshiekyBlockPlugin;
@@ -29,12 +23,16 @@ import com.akashic.hoshiekyblock.text.Components;
  * a chest), the action bar shows that mission's progress ({@code Pedreiro ■■■■□□□□□□ 14/64 Pedregulho}), with a soft
  * note at each quarter. When the items are all there, the player is told once, with a button that hands it in.
  *
- * <p>Counts are compared with what the player carried just before the event, so only real progress is shown.
+ * <p>Every half second the inventories of the players in the island world are counted and compared with the last
+ * look, so progress shows whatever brought the items (mining, crafting, a furnace, a chest, a hopper, a command).
+ * The first look after joining or arriving is only the starting point.
  */
 public final class MissionTracker implements Listener {
 
     /** Squares in the action bar's progress bar. */
     static final int BAR = 10;
+    /** Ticks between two looks at the inventories (half a second). */
+    static final long PERIOD = 10;
 
     private final HoshiekyBlockPlugin plugin;
     private final MissionService missions;
@@ -42,36 +40,15 @@ public final class MissionTracker implements Listener {
     private final Map<UUID, Map<String, Integer>> seen = new HashMap<>();
     /** player → missions already announced as ready. */
     private final Map<UUID, Set<String>> told = new HashMap<>();
-    private final Set<UUID> pending = new HashSet<>();
 
     MissionTracker(HoshiekyBlockPlugin plugin, MissionService missions) {
         this.plugin = plugin;
         this.missions = missions;
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPickup(PlayerPickupItemEvent event) {
-        later(event.getPlayer());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onCraft(CraftItemEvent event) {
-        later(event.getWhoClicked());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onFurnace(FurnaceExtractEvent event) {
-        later(event.getPlayer());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onClose(InventoryCloseEvent event) {
-        later(event.getPlayer());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDrop(PlayerDropItemEvent event) {
-        later(event.getPlayer());
+    /** Starts looking at the inventories of the players in the island world, every {@link #PERIOD} ticks. */
+    public void start() {
+        plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, PERIOD, PERIOD);
     }
 
     @EventHandler
@@ -79,55 +56,52 @@ public final class MissionTracker implements Listener {
         UUID id = event.getPlayer().getUniqueId();
         told.remove(id);
         seen.remove(id);
-        pending.remove(id);
     }
 
-    private void later(HumanEntity who) {
-        if (!(who instanceof Player player) || plugin.missionBook().stages().isEmpty()
-            || player.getWorld() != plugin.islandWorld().world()) {
+    private void tick() {
+        if (plugin.missionBook().stages().isEmpty() || plugin.islandWorld().world() == null) {
             return;
         }
-        Island island = missions.islandFor(player);
-        if (island == null) {
-            return;
-        }
-        // What the player carries before the event lands, for counts not seen yet (first event, new stage).
-        Map<String, Integer> before = seen.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>());
-        counts(player, island).forEach(before::putIfAbsent);
-        if (!pending.add(player.getUniqueId())) {
-            return;
-        }
-        plugin.getServer().getScheduler().runTask(plugin, () -> {
-            pending.remove(player.getUniqueId());
-            if (player.isOnline()) {
-                check(player);
+        String world = plugin.islandWorld().world().getName();
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            if (!player.getWorld().getName().equals(world)) {
+                // Counted afresh when they come back, so nothing they gathered elsewhere shows as progress.
+                seen.remove(player.getUniqueId());
+                continue;
             }
-        });
+            try {
+                check(player);
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.WARNING, "Erro ao conferir as missões de " + player.getName(), e);
+            }
+        }
     }
 
     private void check(Player player) {
         Island island = missions.islandFor(player);
         if (island == null) {
+            seen.remove(player.getUniqueId());
             return;
         }
-        Map<String, Integer> before = seen.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>());
         Map<String, Integer> now = counts(player, island);
+        Map<String, Integer> before = seen.put(player.getUniqueId(), now);
+        if (before == null) {
+            return; // First look: this is the starting point, not progress.
+        }
         MissionBook.Mission shownMission = null;
         MissionBook.Amount shownAmount = null;
         int shownBefore = 0;
         for (MissionBook.Mission mission : missions.pendingMissions(island)) {
             for (MissionBook.Amount amount : mission.deliver()) {
                 String key = key(mission, amount);
-                int was = before.getOrDefault(key, now.get(key));
-                if (now.get(key) > was) {
+                Integer was = before.get(key);
+                if (was != null && now.get(key) > was) {
                     shownMission = mission;
                     shownAmount = amount;
                     shownBefore = was;
                 }
             }
         }
-        before.clear();
-        before.putAll(now);
         if (shownMission != null) {
             show(player, shownMission, shownAmount, shownBefore, now.get(key(shownMission, shownAmount)));
         }
