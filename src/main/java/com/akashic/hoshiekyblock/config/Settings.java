@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.bukkit.configuration.ConfigurationSection;
 
+import com.akashic.hoshiekyblock.generator.GeneratorTable;
+
 /**
  * {@code config.yml}, read once per load. Values out of range are clamped and reported in {@link #warnings()}, so a
  * typo never stops the plugin.
@@ -25,11 +27,19 @@ public record Settings(
     boolean respawnOnIsland,
     String spawnWorld,
     Effects effects,
+    Obsidian obsidian,
+    Generator generator,
     List<String> warnings) {
 
     /** Which visual and sound effects are on. */
     public record Effects(boolean particles, boolean sounds, boolean titles, boolean actionBar, boolean bossBar,
         boolean kunftig, boolean islandEnterNotice) {}
+
+    /** Lava turned to obsidian: an empty bucket takes it back, and a hologram (Kunftig) says so. */
+    public record Obsidian(boolean bucketScoop, boolean hologram, int hologramSeconds) {}
+
+    /** The cobblestone generator: on or off, and what it makes at each level. */
+    public record Generator(boolean enabled, GeneratorTable table) {}
 
     public Settings {
         warnings = List.copyOf(warnings);
@@ -66,6 +76,13 @@ public record Settings(
             c.getBoolean("renascer-na-ilha", true),
             c.getString("spawn.mundo", "").trim(),
             effects,
+            new Obsidian(
+                c.getBoolean("obsidiana.balde-devolve-lava", true),
+                c.getBoolean("obsidiana.holograma", true),
+                clamp(warnings, "obsidiana.holograma-segundos", c.getInt("obsidiana.holograma-segundos", 30), 5,
+                    600)),
+            new Generator(c.getBoolean("gerador.ativo", true),
+                GeneratorTable.read(c.getConfigurationSection("gerador.niveis"), warnings)),
             warnings);
     }
 

@@ -28,6 +28,7 @@ import com.akashic.hoshiekyblock.grid.SpiralGrid;
 import com.akashic.hoshiekyblock.invite.Invite;
 import com.akashic.hoshiekyblock.teleport.SafeLocations;
 import com.akashic.hoshiekyblock.teleport.TeleportService;
+import com.akashic.hoshiekyblock.text.ChatCenter;
 import com.akashic.hoshiekyblock.text.Components;
 
 /**
@@ -43,12 +44,17 @@ public final class IslandService {
     private final HoshiekyBlockPlugin plugin;
     private final Map<UUID, CreationSequence> creating = new HashMap<>();
     private final Map<UUID, LeaveRequest> leaveConfirm = new HashMap<>();
+    private final Map<UUID, TransferRequest> transferConfirm = new HashMap<>();
     /** Owners whose island was finished while they were dead: they respawn on it. */
     private final Set<UUID> arriveOnRespawn = new HashSet<>();
     private boolean shuttingDown;
 
     /** A "/ilha sair" waiting for its confirmation: which island, and until when. */
     private record LeaveRequest(UUID island, long until) {
+    }
+
+    /** A "/ilha transferir" waiting for its confirmation: which island, to whom, and until when. */
+    private record TransferRequest(UUID island, UUID target, long until) {
     }
 
     public IslandService(HoshiekyBlockPlugin plugin) {
@@ -207,7 +213,7 @@ public final class IslandService {
     }
 
     /** Asks which island: one button per island, each running {@code /ilha <sub> <owner>}. */
-    private void pick(Player player, String headerKey, String sub, List<Island> islands) {
+    void pick(Player player, String headerKey, String sub, List<Island> islands) {
         msg().chat(player, headerKey);
         List<BaseComponent[]> pieces = new ArrayList<>();
         for (Island island : islands) {
@@ -467,10 +473,157 @@ public final class IslandService {
         notifyTeam(island, id, "equipe.saiu", "jogador", player.getName());
     }
 
+    // ---------------------------------------------------------------- equipe
+
+    /** Shows an island's team: who is online, who owns it, whether visits are open. */
+    public void team(Player player, String ownerName) {
+        UUID id = player.getUniqueId();
+        List<Island> islands = registry().islandsOf(id);
+        if (islands.isEmpty()) {
+            requireIsland(player);
+            return;
+        }
+        Island island;
+        if (ownerName != null) {
+            island = IslandRegistry.byOwnerName(islands, ownerName);
+            if (island == null) {
+                msg().chat(player, "equipe.nao-membro", "dono", ownerName);
+                plugin.effects().error(player);
+                return;
+            }
+        } else if (registry().owned(id) != null) {
+            island = registry().owned(id);
+        } else if (islands.size() == 1) {
+            island = islands.get(0);
+        } else {
+            pick(player, "equipe.escolher", "equipe", islands);
+            return;
+        }
+        boolean owner = island.isOwner(id);
+        player.sendMessage(msg().text("ajuda.linha"));
+        player.sendMessage(ChatCenter.center(msg().text("equipe.titulo", "dono", island.ownerName())));
+        player.sendMessage("");
+        player.sendMessage(memberLine(island.owner(), island.ownerName(), msg().text("equipe.cargo-dono")));
+        String memberRole = msg().text("equipe.cargo-membro");
+        for (Map.Entry<UUID, String> member : island.members().entrySet()) {
+            String line = memberLine(member.getKey(), member.getValue(), memberRole);
+            if (!owner) {
+                player.sendMessage(line);
+                continue;
+            }
+            // The owner manages the team from here: the buttons type the command, Enter confirms.
+            player.spigot().sendMessage(Components.join(Components.legacy(line + "  "),
+                Components.button(msg().text("equipe.botao-remover"), msg().text("equipe.dica-remover", "jogador",
+                    member.getValue()), "/ilha remover " + member.getValue(), false),
+                Components.legacy(" "),
+                Components.button(msg().text("equipe.botao-transferir"), msg().text("equipe.dica-transferir",
+                    "jogador", member.getValue()), "/ilha transferir " + member.getValue(), false)));
+        }
+        if (island.members().isEmpty()) {
+            player.sendMessage(msg().text("equipe.sem-membros"));
+        }
+        player.sendMessage("");
+        player.sendMessage(ChatCenter.center(msg().text("equipe.resumo",
+            "membros", String.valueOf(island.members().size()),
+            "limite", String.valueOf(plugin.settings().memberLimit()),
+            "visitas", msg().text(island.locked() ? "equipe.visitas-trancadas" : "equipe.visitas-abertas"))));
+        player.sendMessage(ChatCenter.center(msg().text("equipe.gerador", "nivel",
+            String.valueOf(island.generatorLevel()), "maximo",
+            String.valueOf(plugin.settings().generator().table().maxLevel()))));
+        if (owner) {
+            player.spigot().sendMessage(Components.join(Components.legacy("   "),
+                Components.button(msg().text("equipe.botao-convidar"), msg().text("equipe.dica-convidar"),
+                    "/ilha adicionar ", false),
+                Components.legacy("   "),
+                Components.button(msg().text(island.locked() ? "equipe.botao-destrancar" : "equipe.botao-trancar"),
+                    msg().text("equipe.dica-trancar"), "/ilha trancar", true)));
+        }
+        player.sendMessage(msg().text("ajuda.linha"));
+        plugin.effects().sounds().play(player, Sound.CLICK, 0.4f, 1.6f);
+    }
+
+    private String memberLine(UUID player, String name, String role) {
+        return msg().text("equipe.linha", "status",
+            msg().text(Bukkit.getPlayer(player) != null ? "equipe.online" : "equipe.offline"), "nome", name, "cargo",
+            role);
+    }
+
+    // ---------------------------------------------------------------- transferir
+
+    /** Hands the island to a member (asks for confirmation first); the old owner stays on as a member. */
+    public void transfer(Player player, String name) {
+        Island island = requireOwned(player, "transferir.so-dono");
+        if (island == null) {
+            return;
+        }
+        UUID id = player.getUniqueId();
+        if (creating.containsKey(id)) {
+            msg().chat(player, "casa.criando");
+            return;
+        }
+        if (name.equalsIgnoreCase(player.getName())) {
+            msg().chat(player, "transferir.voce-mesmo");
+            plugin.effects().error(player);
+            return;
+        }
+        UUID member = island.memberByName(name);
+        if (member == null) {
+            Player online = onlineExact(name);
+            if (online != null && island.members().containsKey(online.getUniqueId())) {
+                member = online.getUniqueId();
+            }
+        }
+        if (member == null) {
+            msg().chat(player, "transferir.nao-membro", "jogador", name);
+            plugin.effects().error(player);
+            return;
+        }
+        String memberName = island.nameOf(member);
+        if (registry().owned(member) != null) {
+            msg().chat(player, "transferir.ja-tem-ilha", "jogador", memberName);
+            plugin.effects().error(player);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        TransferRequest request = transferConfirm.get(id);
+        if (request == null || now > request.until() || !request.island().equals(island.id())
+            || !request.target().equals(member)) {
+            transferConfirm.put(id, new TransferRequest(island.id(), member, now + LEAVE_CONFIRM_MILLIS));
+            msg().chat(player, "transferir.confirmar", "jogador", memberName);
+            player.spigot().sendMessage(Components.join(Components.legacy("   "),
+                Components.button(msg().text("transferir.botao-confirmar", "jogador", memberName),
+                    msg().text("transferir.dica-confirmar", "jogador", memberName), "/ilha transferir " + memberName,
+                    true)));
+            return;
+        }
+        transferConfirm.remove(id);
+        String oldName = island.ownerName();
+        registry().transfer(island, member);
+        plugin.storage().save(island);
+        plugin.getLogger().info(oldName + " passou a ilha #" + island.index() + " para " + memberName + ".");
+
+        msg().chat(player, "transferir.feito", "jogador", memberName);
+        plugin.effects().success(player);
+        Player heir = Bukkit.getPlayer(member);
+        if (heir != null) {
+            msg().chat(heir, "transferir.recebeu", "dono", oldName);
+            plugin.hud().title(heir, msg().text("transferir.titulo"), msg().text("transferir.subtitulo", "dono",
+                oldName), 10, 60, 20);
+            plugin.effects().memberJoined(heir);
+        }
+        for (UUID teammate : teamOf(island)) {
+            Player online = Bukkit.getPlayer(teammate);
+            if (online != null && !teammate.equals(id) && !teammate.equals(member)) {
+                msg().chat(online, "equipe.novo-dono", "jogador", memberName, "dono", oldName);
+                plugin.effects().teamChime(online);
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- helpers
 
     /** Tells the player they have no island, with a button to create one. */
-    private void requireIsland(Player player) {
+    void requireIsland(Player player) {
         msg().chat(player, "geral.sem-ilha");
         player.spigot().sendMessage(Components.join(Components.legacy("   "),
             Components.button(msg().text("geral.botao-criar"), msg().text("geral.dica-criar"), "/ilha criar",
@@ -482,7 +635,7 @@ public final class IslandService {
      * The island the player owns, or {@code null} after telling them: {@code notOwnerKey} (with {@code {dono}}) when
      * they are only a member somewhere, the "no island" notice when they belong nowhere.
      */
-    private Island requireOwned(Player player, String notOwnerKey) {
+    Island requireOwned(Player player, String notOwnerKey) {
         UUID id = player.getUniqueId();
         Island owned = registry().owned(id);
         if (owned != null) {
@@ -556,6 +709,7 @@ public final class IslandService {
 
     public void quit(UUID player) {
         leaveConfirm.remove(player);
+        transferConfirm.remove(player);
     }
 
     /** Whether the player should respawn on their new island (it was finished while they were dead). Clears it. */

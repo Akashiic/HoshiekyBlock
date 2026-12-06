@@ -28,6 +28,13 @@ equipe e volta para casa quando quiser.
 - 🎬 **Criação com animação**: a ilha nasce bloco a bloco enquanto uma boss bar mostra cada etapa; depois, uma
   transição em preto, chegada com espiral de luz, pétalas caindo e fanfarra.
 - ✉️ **Convites clicáveis**: quem é convidado recebe botões `[ ✔ ACEITAR ]` e `[ ✖ RECUSAR ]` no chat.
+- 🧑‍🤝‍🧑 **Jogar junto**: cada um tem a sua ilha e pode entrar na dos amigos; visitas a outras ilhas (que o dono
+  pode trancar).
+- ⛏️ **Gerador de minérios**: o gerador de pedregulho às vezes faz um minério, melhor a cada nível da ilha.
+- 📜 **Missões em etapas**: entregar itens dá prêmios; cada etapa terminada sobe o gerador e pode liberar crafts
+  travados (bom para segurar os mods até o jogador passar pelo começo vanilla).
+- 🌋 **Lava salva**: se a lava inicial vira obsidiana sem querer, um holograma avisa que um balde vazio a traz de
+  volta.
 - 🌀 **Teleporte com carga**: alguns segundos parado, com boss bar e espiral de portal; andar ou levar dano cancela.
 - 🛡️ **Proteção automática**: só a equipe mexe na ilha. Ninguém constrói entre as ilhas.
 - 💾 **Seguro**: cada ilha num arquivo, gravado em segundo plano sem nunca deixar arquivo pela metade; se o servidor
@@ -59,8 +66,13 @@ O modelo é um arquivo de texto (`modelos/padrao.yml`) que dá para editar: veja
 | `/ilha` | Abre o painel da ilha (passe o mouse nos comandos para ver a explicação, clique para usar). |
 | `/ilha criar` | Cria a sua ilha. |
 | `/ilha casa [dono]` | Leva você para a sua ilha, ou para a de um amigo com o nome dele (fique parado alguns segundos). |
+| `/ilha equipe [dono]` | Mostra a equipe: o dono, os membros, quem está online e se as visitas estão abertas. |
+| `/ilha missoes` | Painel da etapa atual: o progresso de cada missão, o que falta (mouse em cima) e as chances do gerador; clique numa missão para entregar. |
+| `/ilha visitar <jogador>` | Vai até a ilha de outro jogador só para olhar (visitantes não mexem em nada). |
 | `/ilha adicionar <jogador>` | Convida um jogador online para a equipe (mesmo que ele já tenha a ilha dele). |
 | `/ilha remover <jogador>` | Tira um membro da equipe (só o dono). |
+| `/ilha transferir <membro>` | Passa a ilha para um membro; o antigo dono continua na equipe (só o dono, pede confirmação). |
+| `/ilha trancar` | Fecha ou abre a ilha para visitas; ao fechar, os visitantes vão para o spawn (só o dono). |
 | `/ilha sair [dono]` | Sai da ilha de um amigo em que você é membro (pede confirmação; a sua ilha continua sua). |
 | `/ilha definircasa` | Muda o ponto de chegada da ilha para onde você está (só o dono). |
 
@@ -68,7 +80,7 @@ O modelo é um arquivo de texto (`modelos/padrao.yml`) que dá para editar: veja
 Atalhos: `/is`, e cada subcomando também aceita o nome em inglês (`create`, `home`, `add`, `remove`, `leave`...).
 
 **Para a staff** — `/hoshiekyblock` (ou `/hb`): `status`, `info <jogador>`, `ir <jogador>` (visitar a ilha de
-alguém) e `recarregar`.
+alguém), `gerador <jogador> [nível]` (ver ou mudar o nível do gerador) e `recarregar`.
 
 ## 🔑 Permissões
 
@@ -78,6 +90,8 @@ alguém) e `recarregar`.
 | `hoshiekyblock.espera.ignorar` | ninguém | Ir para a ilha sem os segundos de espera. |
 | `hoshiekyblock.admin` | OP | Usar o `/hoshiekyblock`. |
 | `hoshiekyblock.admin.protecao` | OP | Construir em qualquer lugar do mundo das ilhas. |
+| `hoshiekyblock.admin.visitar` | OP | Visitar ilhas trancadas. |
+| `hoshiekyblock.admin.crafts` | OP | Fabricar itens travados pelas missões. |
 
 ## 🚀 Instalação
 
@@ -90,7 +104,7 @@ Nada mais é obrigatório.
 | Opcional | Para quê |
 |---|---|
 | **NecroTempus** (mod, servidor e cliente) | Títulos, action bar e boss bar. Sem ele, os títulos vão para o chat. |
-| **Kunftig** (mod) | Partículas modernas (`END_ROD`, pétalas de cerejeira...). Sem ele, as partículas do 1.7.10. |
+| **Kunftig** (mod) | Partículas modernas (`END_ROD`, pétalas de cerejeira...) e o holograma da obsidiana. Sem ele, as partículas do 1.7.10 e o aviso pelo chat. |
 | **Multiverse-Core** | `/mv tp`, `/mvm set` e o resto no mundo das ilhas. Sem ele, o plugin carrega o mundo sozinho. |
 
 O plugin é detectado e se adapta sozinho: no console aparece, por exemplo,
@@ -120,7 +134,34 @@ ilhas:
   limite-membros: 4    # além do dono
 teleporte:
   espera-segundos: 3
+gerador:
+  niveis:              # chance (%) de cada minério no lugar do pedregulho, por nível
+    1: {COAL_ORE: 3, IRON_ORE: 1}
+obsidiana:
+  balde-devolve-lava: true   # balde vazio na obsidiana da ilha devolve a lava
+  holograma: true            # holograma explicando isso quando a lava vira obsidiana
 ```
+
+As missões ficam em `missoes.yml`: etapas em ordem, cada uma com missões (o que entregar e a recompensa) e o nível
+do gerador ao terminar. Em `travas`, um item só pode ser fabricado no mundo das ilhas depois de uma etapa:
+
+```yaml
+etapas:
+  1:
+    nome: "Primeiros Passos"
+    gerador: 2
+    missoes:
+      pedra:
+        nome: "Pedreiro"
+        entregar: {COBBLESTONE: 64}
+        recompensa: {itens: {IRON_INGOT: 2}, xp: 20}
+travas:
+  "exnihilo:sifting_table": 3
+```
+
+O `missoes.yml` de fábrica trava o Ex Nihilo, o Ex Compressum e o Ex Astris até a etapa 3 (gerador nível 4). Para
+que eles não existam nos mundos normais, há uma configuração pronta do MirrorProgress em
+[`extras/mirrorprogress`](extras/mirrorprogress/LEIA-ME.md).
 
 > A `distancia` e a `altura` ficam **travadas** depois que a primeira ilha existe (em `dados/grade.yml`): mudar a
 > distância depois tiraria a proteção do lugar das ilhas. O console avisa se alguém tentar.
@@ -166,6 +207,14 @@ python3 scripts/render-ilha.py plugins/HoshiekyBlock/modelos/meu-modelo.yml prev
 | Removido ou saiu | Fumaça e uma linha de baixo descendo. |
 | Andou por aí | *Você entrou na ilha de Fulano* na action bar. |
 | Tentou mexer no que não é seu | Aviso na action bar e fumaça no bloco. |
+| Gerador fez um minério | Brilho no bloco; num minério raro (diamante, esmeralda), faíscas, duas notas e aviso na action bar para a equipe perto. |
+| Lava virou obsidiana | Holograma em cima da obsidiana, faíscas roxas e uma nota; com o balde vazio, a obsidiana derrete em lava e chamas. |
+| Pegou, fabricou ou tirou da fornalha um item de missão | Progresso na action bar: *✦ Lenhador │ ■■■■■□□□□□ 14/32 Tronco*; a cada quarto do caminho, uma nota mais aguda. |
+| Juntou os itens de uma missão | Aviso no chat com botão `[entregar]`, na action bar e um som (uma vez por missão). |
+| Missão completa | Acorde de notas, anel de faíscas verdes e aviso na action bar; a equipe online recebe um aviso. |
+| Etapa completa | Título *Etapa completa* para a equipe toda; onda de choque dourada no chão, três fitas de luz subindo em espiral até explodirem numa esfera de faíscas, fogos de artifício em volta e uma coroa dourada girando; fanfarra, acorde e estouros; e um cartão centralizado no chat com o novo nível do gerador e os crafts liberados. |
+| Craft travado | O resultado não aparece e a action bar diz em que etapa ele abre. |
+| `/ilha transferir` | O novo dono recebe o título *A ilha é sua!* e uma fanfarra. |
 
 ## 🛠️ Para desenvolvedores
 

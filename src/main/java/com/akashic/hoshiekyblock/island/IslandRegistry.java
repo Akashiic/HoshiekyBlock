@@ -128,6 +128,30 @@ public final class IslandRegistry {
         return true;
     }
 
+    /** Hands the island to one of its members, who must not own an island yet; the old owner becomes a member. */
+    public void transfer(Island island, UUID newOwner) {
+        if (byOwner.containsKey(newOwner)) {
+            throw new IllegalStateException(island.nameOf(newOwner) + " já é dono de outra ilha");
+        }
+        UUID oldOwner = island.owner();
+        island.transferTo(newOwner);
+        byOwner.remove(oldOwner, island);
+        byOwner.put(newOwner, island);
+        Set<Island> islands = byMember.get(newOwner);
+        if (islands != null) {
+            islands.remove(island);
+            if (islands.isEmpty()) {
+                byMember.remove(newOwner);
+            }
+        }
+        byMember.computeIfAbsent(oldOwner, k -> new LinkedHashSet<>()).add(island);
+    }
+
+    /** The island owned by the player whose last known name is {@code name} (any case), or {@code null}. */
+    public Island ownedByName(String name) {
+        return byOwnerName(byOwner.values(), name);
+    }
+
     public Collection<Island> all() {
         return Collections.unmodifiableCollection(byId.values());
     }

@@ -2,8 +2,10 @@ package com.akashic.hoshiekyblock.island;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import com.akashic.hoshiekyblock.grid.GridPosition;
@@ -19,10 +21,13 @@ public final class Island {
     private final long index;
     private final GridPosition cell;
     private final long createdAt;
-    private final UUID owner;
+    private UUID owner;
     private String ownerName;
     private final Map<UUID, String> members = new LinkedHashMap<>();
     private HomePoint home;
+    private boolean locked;
+    private int generatorLevel = 1;
+    private final Set<String> missionsDone = new LinkedHashSet<>();
 
     public Island(UUID id, long index, UUID owner, String ownerName, HomePoint home, long createdAt) {
         this.id = Objects.requireNonNull(id, "id");
@@ -129,5 +134,47 @@ public final class Island {
 
     public void setHome(HomePoint home) {
         this.home = Objects.requireNonNull(home, "home");
+    }
+
+    /** Whether the island is closed to visitors ({@code /ilha trancar}). */
+    public boolean locked() {
+        return locked;
+    }
+
+    public void setLocked(boolean locked) {
+        this.locked = locked;
+    }
+
+    /** Level of the island's cobblestone generator (1 at first; missions raise it). */
+    public int generatorLevel() {
+        return generatorLevel;
+    }
+
+    public void setGeneratorLevel(int level) {
+        if (level < 1) {
+            throw new IllegalArgumentException("o nível do gerador começa em 1: " + level);
+        }
+        this.generatorLevel = level;
+    }
+
+    /** Ids of the missions the island's team has completed, in order. */
+    public Set<String> missionsDone() {
+        return Collections.unmodifiableSet(missionsDone);
+    }
+
+    /** Marks a mission done; false if it already was. */
+    public boolean completeMission(String id) {
+        return missionsDone.add(Objects.requireNonNull(id, "id"));
+    }
+
+    /** The member becomes the owner; the old owner stays on as the last member. */
+    void transferTo(UUID newOwner) {
+        String newName = members.remove(newOwner);
+        if (newName == null) {
+            throw new IllegalArgumentException("só um membro pode receber a ilha");
+        }
+        members.put(owner, ownerName);
+        owner = newOwner;
+        ownerName = newName;
     }
 }

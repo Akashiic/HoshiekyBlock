@@ -74,4 +74,41 @@ class IslandRegistryTest {
         UUID owner = a.owner();
         assertThrows(IllegalStateException.class, () -> registry.add(island(3, owner, "A")), "one island owned");
     }
+
+    @Test
+    void transferSwapsOwnerAndMember() {
+        IslandRegistry registry = new IslandRegistry();
+        UUID dono = UUID.randomUUID();
+        UUID ana = UUID.randomUUID();
+        UUID bia = UUID.randomUUID();
+        Island ilha = island(1, dono, "Dono");
+        registry.add(ilha);
+        registry.addMember(ilha, ana, "Ana");
+        registry.addMember(ilha, bia, "Bia");
+
+        registry.transfer(ilha, ana);
+        assertEquals(ana, ilha.owner());
+        assertEquals("Ana", ilha.ownerName());
+        assertEquals(List.of(bia, dono), List.copyOf(ilha.members().keySet()), "the old owner stays, last");
+        assertSame(ilha, registry.owned(ana));
+        assertNull(registry.owned(dono));
+        assertEquals(List.of(ilha), registry.memberships(dono));
+        assertEquals(List.of(), registry.memberships(ana));
+        assertSame(ilha, registry.ownedByName("ana"));
+    }
+
+    @Test
+    void transferRefusesStrangersAndOwners() {
+        IslandRegistry registry = new IslandRegistry();
+        UUID dono = UUID.randomUUID();
+        UUID outroDono = UUID.randomUUID();
+        Island ilha = island(1, dono, "Dono");
+        Island outra = island(2, outroDono, "Outro");
+        registry.add(ilha);
+        registry.add(outra);
+        assertThrows(IllegalArgumentException.class, () -> registry.transfer(ilha, UUID.randomUUID()));
+        registry.addMember(ilha, outroDono, "Outro");
+        assertThrows(IllegalStateException.class, () -> registry.transfer(ilha, outroDono), "nobody owns two");
+        assertSame(ilha, registry.owned(dono), "nothing changed");
+    }
 }

@@ -1,5 +1,6 @@
 package com.akashic.hoshiekyblock.island;
 
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 
@@ -34,6 +35,9 @@ public final class IslandCodec {
         yaml.set("casa.z", home.z());
         yaml.set("casa.yaw", (double) home.yaw());
         yaml.set("casa.pitch", (double) home.pitch());
+        yaml.set("visitas-trancadas", island.locked());
+        yaml.set("gerador.nivel", island.generatorLevel());
+        yaml.set("missoes.feitas", new ArrayList<>(island.missionsDone()));
         return yaml.saveToString();
     }
 
@@ -61,6 +65,11 @@ public final class IslandCodec {
         if (yaml.contains("celula.x") && (yaml.getInt("celula.x") != island.cell().x()
             || yaml.getInt("celula.z") != island.cell().z())) {
             throw new IllegalArgumentException("a célula gravada não corresponde ao índice " + index);
+        }
+        island.setLocked(yaml.getBoolean("visitas-trancadas", false));
+        island.setGeneratorLevel(Math.max(1, yaml.getInt("gerador.nivel", 1)));
+        for (String mission : yaml.getStringList("missoes.feitas")) {
+            island.completeMission(mission);
         }
         ConfigurationSection members = yaml.getConfigurationSection("membros");
         if (members != null) {

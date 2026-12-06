@@ -12,6 +12,7 @@ import java.util.logging.Logger;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 
+import com.akashic.hoshiekyblock.text.ChatCenter;
 import com.akashic.hoshiekyblock.text.Text;
 
 /**
@@ -24,6 +25,8 @@ public final class Messages {
     private final YamlConfiguration defaults;
     private final Logger logger;
     private final String prefix;
+    /** Spaces as wide as the prefix: where the second row of a long message starts. */
+    private final String indent;
     private final Set<String> reported = new HashSet<>();
 
     public Messages(YamlConfiguration file, YamlConfiguration defaults, Logger logger) {
@@ -31,6 +34,7 @@ public final class Messages {
         this.defaults = defaults;
         this.logger = logger;
         this.prefix = Text.colorize(lookup("prefixo"));
+        this.indent = " ".repeat(Math.max(0, Math.round(ChatCenter.width(prefix) / 4f)));
     }
 
     /** Placeholders from pairs: {@code ph("jogador", name, "dono", owner)}. */
@@ -76,12 +80,23 @@ public final class Messages {
         return out;
     }
 
-    /** Sends a chat message with the prefix. An empty message in the file means "do not send". */
+    /**
+     * Sends a chat message with the prefix. An empty message in the file means "do not send". A message too wide for
+     * the default 320px chat is broken between words, the next rows lined up after the prefix, instead of letting the
+     * client cut it anywhere.
+     */
     public void chat(CommandSender to, String key, String... pairs) {
         String text = text(key, pairs);
         if (!text.isEmpty()) {
-            to.sendMessage(prefix + text);
+            for (String row : ChatCenter.wrapWords(prefix + text, ChatCenter.LIMIT, indent)) {
+                to.sendMessage(row);
+            }
         }
+    }
+
+    /** Whether the key has a text (on the server's file or in the jar's copy), without reporting it missing. */
+    public boolean has(String key) {
+        return file.isString(key) || defaults.isString(key);
     }
 
     private String lookup(String key) {

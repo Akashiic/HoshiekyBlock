@@ -1,0 +1,250 @@
+# ╔══════════════════════════════════════════════════════════════╗
+# ║                HoshiekyBlock — missões da ilha                ║
+# ╚══════════════════════════════════════════════════════════════╝
+# Os jogadores veem e completam as missões com /ilha missoes.
+# As missões são da ilha: o que um membro faz conta para a equipe toda.
+# As etapas vão em ordem: só dá para fazer as missões da etapa atual.
+# Ao terminar uma etapa, o gerador da ilha sobe para o nível em 'gerador' (os níveis ficam no config.yml).
+#
+# Itens: nome do Bukkit (COBBLESTONE), com data (SAPLING:2), com qualquer data (LOG:*), id numérico (4093:1)
+# ou o nome do mod (exnihilo:sifting_table). Ponha o item entre aspas quando tiver ':'.
+# Em 'entregar', um item sem data aceita qualquer variação (todo tipo de tronco, por exemplo).
+# so-mostrar: true -> o jogador só precisa ter os itens; eles não são tirados.
+# comandos: rodam no console; {jogador} vira o nome de quem completou, {dono} o dono da ilha.
+# Os nomes em português dos itens ficam em mensagens.yml (missoes.itens).
+# Mudou algo? /hb recarregar. O progresso das ilhas fica guardado pelo id da missão: não troque ids já usados.
+
+etapas:
+  1:
+    nome: "Primeiros Passos"
+    descricao: "Madeira, pedra e fogo: o básico da vida no céu."
+    gerador: 2
+    missoes:
+      madeira:
+        nome: "Lenhador"
+        descricao: "Plante a muda e corte a árvore."
+        entregar:
+          LOG: 16
+        recompensa:
+          itens:
+            "INK_SACK:15": 6
+            SAPLING: 2
+          xp: 20
+      pedra:
+        nome: "Pedreiro"
+        descricao: "Faça um gerador de pedregulho com água e lava."
+        entregar:
+          COBBLESTONE: 64
+        recompensa:
+          itens:
+            IRON_INGOT: 2
+          xp: 20
+      fornalha:
+        nome: "Fogo Aceso"
+        descricao: "Monte uma fornalha (basta ter uma)."
+        so-mostrar: true
+        entregar:
+          FURNACE: 1
+        recompensa:
+          itens:
+            COAL: 4
+          xp: 10
+      sementes:
+        nome: "Primeira Horta"
+        descricao: "Quebre o mato alto para achar sementes."
+        entregar:
+          SEEDS: 8
+        recompensa:
+          itens:
+            DIRT: 8
+          xp: 10
+
+  2:
+    nome: "Fazendeiro"
+    descricao: "Comida sobrando e uma ilha que cresce."
+    gerador: 3
+    missoes:
+      trigo:
+        nome: "Colheita"
+        descricao: "Colha trigo."
+        entregar:
+          WHEAT: 32
+        recompensa:
+          itens:
+            EGG: 2
+          xp: 30
+      cana:
+        nome: "Canavial"
+        descricao: "Plante cana perto da água."
+        entregar:
+          SUGAR_CANE: 32
+        recompensa:
+          itens:
+            SAND: 16
+          xp: 30
+      melancia:
+        nome: "Doce de Verão"
+        descricao: "Colha fatias de melancia."
+        entregar:
+          MELON: 32
+        recompensa:
+          itens:
+            "INK_SACK:3": 2
+          xp: 30
+      abobora:
+        nome: "Abóboras"
+        descricao: "Colha abóboras."
+        entregar:
+          PUMPKIN: 8
+        recompensa:
+          itens:
+            "SAPLING:3": 1
+            CLAY_BALL: 16
+          xp: 30
+
+  3:
+    nome: "Minerador"
+    descricao: "Minérios melhores no gerador. Termine para liberar o Ex Nihilo!"
+    gerador: 4
+    missoes:
+      ferro:
+        nome: "Ferreiro"
+        descricao: "Derreta minério de ferro."
+        entregar:
+          IRON_INGOT: 32
+        recompensa:
+          itens:
+            LAVA_BUCKET: 1
+          xp: 50
+      carvao:
+        nome: "Carvoeiro"
+        descricao: "Junte carvão."
+        entregar:
+          COAL: 32
+        recompensa:
+          itens:
+            TORCH: 32
+          xp: 40
+      redstone:
+        nome: "Faíscas"
+        descricao: "Junte pó de redstone."
+        entregar:
+          REDSTONE: 32
+        recompensa:
+          itens:
+            GLOWSTONE_DUST: 8
+          xp: 40
+      ouro:
+        nome: "Garimpeiro"
+        descricao: "Derreta minério de ouro."
+        entregar:
+          GOLD_INGOT: 16
+        recompensa:
+          itens:
+            NETHERRACK: 8
+          xp: 50
+
+  4:
+    nome: "Mestre da Ilha"
+    descricao: "Prove que a sua ilha é das grandes."
+    missoes:
+      diamante:
+        nome: "Brilho Raro"
+        descricao: "Ache diamantes no gerador."
+        entregar:
+          DIAMOND: 5
+        recompensa:
+          itens:
+            OBSIDIAN: 10
+          xp: 100
+      lapis:
+        nome: "Encantador"
+        descricao: "Junte lápis-lazúli."
+        entregar:
+          "INK_SACK:4": 32
+        recompensa:
+          itens:
+            BOOK: 8
+          xp: 80
+      mesa:
+        nome: "Mesa de Encantamento"
+        descricao: "Monte uma mesa de encantamento (basta ter uma)."
+        so-mostrar: true
+        entregar:
+          ENCHANTMENT_TABLE: 1
+        recompensa:
+          xp: 150
+      esmeralda:
+        nome: "Tesouro Verde"
+        descricao: "Ache uma esmeralda no gerador."
+        entregar:
+          EMERALD: 1
+        recompensa:
+          itens:
+            "MONSTER_EGG:120": 2
+          xp: 150
+
+# Crafts travados até a ilha terminar uma etapa (item: número da etapa). Só valem no mundo das ilhas.
+# Um item sem data trava todas as variações. Mod ausente: o console avisa uma vez e ignora os itens dele.
+# Aqui o Ex Nihilo e a família dele só abrem ao terminar a etapa 3, quando o gerador chega ao nível 4.
+# A staff com hoshiekyblock.admin.crafts fabrica tudo.
+travas:
+  # Ex Nihilo 1.38
+  "exnihilo:sifting_table": 3
+  "exnihilo:mesh": 3
+  "exnihilo:barrel": 3
+  "exnihilo:barrel_stone": 3
+  "exnihilo:crucible_unfired": 3
+  "exnihilo:crucible": 3
+  "exnihilo:porcelain": 3
+  "exnihilo:crook": 3
+  "exnihilo:crook_bone": 3
+  "exnihilo:hammer_wood": 3
+  "exnihilo:hammer_stone": 3
+  "exnihilo:hammer_iron": 3
+  "exnihilo:hammer_gold": 3
+  "exnihilo:hammer_diamond": 3
+  "exnihilo:doll": 3
+  "exnihilo:doll_angry": 3
+  "exnihilo:doll_creepy": 3
+  "exnihilo:bee_trap": 3
+  "exnihilo:bee_trap_treated": 3
+  # Ex Compressum 1.2.0
+  "excompressum:heavySieve": 3
+  "excompressum:heavySilkMesh": 3
+  "excompressum:woodenCrucible": 3
+  "excompressum:compressed_dust": 3
+  "excompressum:compressedHammerWood": 3
+  "excompressum:compressedHammerStone": 3
+  "excompressum:compressedHammerIron": 3
+  "excompressum:compressedHammerGold": 3
+  "excompressum:compressedHammerDiamond": 3
+  "excompressum:doubleCompressedDiamondHammer": 3
+  "excompressum:compressedCrook": 3
+  "excompressum:chickenStick": 3
+  "excompressum:bait": 3
+  "excompressum:batZapper": 3
+  "excompressum:oreSmasher": 3
+  "excompressum:autoSieve": 3
+  "excompressum:autoHeavySieve": 3
+  "excompressum:autoHammer": 3
+  "excompressum:autoCompressedHammer": 3
+  "excompressum:autoCompressor": 3
+  "excompressum:manaSieve": 3
+  # Ex Astris 1.16
+  "exastris:sieve_automatic": 3
+  "exastris:hammer_automatic": 3
+  "exastris:SieveUpgradeItem": 3
+  "exastris:barrel_thaumium": 3
+  "exastris:hammer_thaumium": 3
+  "exastris:hammer_rf": 3
+  "exastris:crook_rf": 3
+  "exastris:manaHammer": 3
+  "exastris:doll_thaumic": 3
+  "exastris:doll_freezing": 3
+  "exastris:bee_trap_infused": 3
+  "exastris:endcake": 3
+  "exastris:strongly_compressed_stone": 3
+  "exastris:strongly_compressed_stone3": 3
+  "exastris:uncharged_netherstar": 3
+  "exastris:eldritch_spawner": 3

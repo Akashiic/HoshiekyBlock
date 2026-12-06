@@ -24,6 +24,7 @@ import com.akashic.hoshiekyblock.command.IslandCommand;
 import com.akashic.hoshiekyblock.config.Messages;
 import com.akashic.hoshiekyblock.config.Settings;
 import com.akashic.hoshiekyblock.fx.Effects;
+import com.akashic.hoshiekyblock.fx.Holograms;
 import com.akashic.hoshiekyblock.fx.Hud;
 import com.akashic.hoshiekyblock.fx.Particles;
 import com.akashic.hoshiekyblock.fx.Sounds;
@@ -34,8 +35,15 @@ import com.akashic.hoshiekyblock.island.Island;
 import com.akashic.hoshiekyblock.island.IslandRegistry;
 import com.akashic.hoshiekyblock.island.IslandService;
 import com.akashic.hoshiekyblock.island.IslandStorage;
+import com.akashic.hoshiekyblock.island.VisitService;
+import com.akashic.hoshiekyblock.listener.CraftLockListener;
+import com.akashic.hoshiekyblock.listener.GeneratorListener;
+import com.akashic.hoshiekyblock.listener.ObsidianListener;
 import com.akashic.hoshiekyblock.listener.PlayerListener;
 import com.akashic.hoshiekyblock.listener.ProtectionListener;
+import com.akashic.hoshiekyblock.listener.VisitGuard;
+import com.akashic.hoshiekyblock.mission.MissionBook;
+import com.akashic.hoshiekyblock.mission.MissionService;
 import com.akashic.hoshiekyblock.teleport.TeleportService;
 import com.akashic.hoshiekyblock.world.IslandWorld;
 import com.akashic.hoshiekyblock.world.VoidGenerator;
@@ -61,6 +69,11 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
     private TeleportService teleports;
     private InviteManager invites;
     private IslandService islands;
+    private VisitService visits;
+    private Holograms holograms;
+    private ObsidianListener obsidian;
+    private MissionBook missionBook = MissionBook.empty();
+    private MissionService missions;
 
     @Override
     public void onEnable() {
@@ -81,10 +94,12 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         saveDefault("config.yml");
         saveDefault("mensagens.yml");
         saveDefault("modelos/padrao.yml");
+        saveDefault("missoes.yml");
 
         List<String> problems = new ArrayList<>();
         settings = readSettings(problems);
         messages = readMessages(problems);
+        missionBook = readMissions(problems);
 
         Path data = getDataFolder().toPath();
         registry = new IslandRegistry();
@@ -115,12 +130,20 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         teleports = new TeleportService(this);
         invites = new InviteManager(this);
         islands = new IslandService(this);
+        visits = new VisitService(this);
+        missions = new MissionService(this);
 
         register("ilha", new IslandCommand(this));
         register("hoshiekyblock", new AdminCommand(this));
         ProtectionListener protection = new ProtectionListener(this);
         getServer().getPluginManager().registerEvents(protection, this);
         getServer().getPluginManager().registerEvents(new PlayerListener(this, protection), this);
+        getServer().getPluginManager().registerEvents(new VisitGuard(this), this);
+        obsidian = new ObsidianListener(this);
+        getServer().getPluginManager().registerEvents(obsidian, this);
+        getServer().getPluginManager().registerEvents(new GeneratorListener(this), this);
+        getServer().getPluginManager().registerEvents(new CraftLockListener(this), this);
+        getServer().getPluginManager().registerEvents(missions.tracker(), this);
 
         // Multiverse enables after this plugin (loadbefore); register the world once every plugin is up.
         if (settings.registerInMultiverse()) {
@@ -138,6 +161,9 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (obsidian != null) {
+            obsidian.shutdown();
+        }
         if (islands != null) {
             islands.shutdown();
         }
@@ -166,6 +192,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         }
         settings = fresh;
         messages = readMessages(problems);
+        missionBook = readMissions(problems);
         blueprint = BlueprintLoader.load(getDataFolder().toPath().resolve("modelos"), settings.blueprint(),
             grid.radius(), grid.height(), islandWorld.world().getMaxHeight(), getLogger());
         buildEffects();
@@ -188,6 +215,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         Settings.Effects fx = settings.effects();
         hud = new Hud(getLogger(), fx, necroTempusPresent());
         effects = new Effects(this, new Particles(getLogger(), fx.particles(), fx.kunftig()), new Sounds(fx.sounds()));
+        holograms = new Holograms(getLogger(), settings.obsidian().hologram());
     }
 
     /**
@@ -231,6 +259,19 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         return new Messages(file, defaults, getLogger());
     }
 
+    /** {@code missoes.yml}; a file that cannot be read leaves no missions (and no locks) and is reported. */
+    private MissionBook readMissions(List<String> problems) {
+        Path path = getDataFolder().toPath().resolve("missoes.yml");
+        YamlConfiguration file = new YamlConfiguration();
+        try {
+            file.loadFromString(Files.readString(path, StandardCharsets.UTF_8));
+        } catch (IOException | InvalidConfigurationException e) {
+            problems.add("missoes.yml ilegível (" + e.getMessage() + "); sem missões até ser corrigido.");
+            return MissionBook.empty();
+        }
+        return MissionBook.read(file, problems);
+    }
+
     private void saveDefault(String resource) {
         if (!getDataFolder().toPath().resolve(resource).toFile().exists()) {
             saveResource(resource, false);
@@ -272,6 +313,22 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
 
     public IslandWorld islandWorld() {
         return islandWorld;
+    }
+
+    public VisitService visits() {
+        return visits;
+    }
+
+    public MissionBook missionBook() {
+        return missionBook;
+    }
+
+    public MissionService missions() {
+        return missions;
+    }
+
+    public Holograms holograms() {
+        return holograms;
     }
 
     public IslandRegistry registry() {

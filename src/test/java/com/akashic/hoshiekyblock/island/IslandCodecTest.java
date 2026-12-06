@@ -31,6 +31,18 @@ class IslandCodecTest {
         assertEquals(java.util.List.of(a, b), java.util.List.copyOf(back.members().keySet()), "join order kept");
         assertEquals(island.home(), back.home());
         assertEquals(1_700_000_000_000L, back.createdAt());
+        assertEquals(false, back.locked());
+
+        island.setLocked(true);
+        assertTrue(IslandCodec.decode(IslandCodec.encode(island)).locked(), "visits lock kept");
+        assertEquals(1, back.generatorLevel());
+        island.setGeneratorLevel(3);
+        assertEquals(3, IslandCodec.decode(IslandCodec.encode(island)).generatorLevel(), "generator level kept");
+        assertTrue(back.missionsDone().isEmpty());
+        island.completeMission("madeira");
+        island.completeMission("pedra");
+        assertEquals(java.util.List.of("madeira", "pedra"),
+            java.util.List.copyOf(IslandCodec.decode(IslandCodec.encode(island)).missionsDone()), "missions kept");
     }
 
     @Test

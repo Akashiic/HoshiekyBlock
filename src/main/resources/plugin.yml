@@ -11,22 +11,28 @@ loadbefore: [Multiverse-Core]
 commands:
   ilha:
     description: Crie e cuide da sua ilha no céu.
-    usage: "/<command> [criar|casa|adicionar|remover|sair|definircasa|ajuda]"
+    usage: "/<command> [criar|casa|equipe|missoes|visitar|adicionar|remover|transferir|trancar|sair|definircasa|ajuda]"
     aliases: [is, ilhas, island]
   hoshiekyblock:
     description: Administração do HoshiekyBlock.
-    usage: "/<command> [recarregar|info|ir|status]"
+    usage: "/<command> [recarregar|info|ir|gerador|status]"
     aliases: [hb, hoshieky]
 
 permissions:
   hoshiekyblock.ilha:
-    description: Usar o /ilha (criar, casa, adicionar, remover, sair, definircasa).
+    description: Usar o /ilha (criar, casa, equipe, missoes, visitar, adicionar, remover, transferir, trancar, sair, definircasa).
     default: true
   hoshiekyblock.espera.ignorar:
     description: Teleportar para a ilha sem os segundos de espera.
     default: false
   hoshiekyblock.admin:
-    description: Usar o /hoshiekyblock (recarregar, info, ir, status).
+    description: Usar o /hoshiekyblock (recarregar, info, ir, gerador, status).
+    default: op
+  hoshiekyblock.admin.visitar:
+    description: Visitar ilhas trancadas (e não ser tirado delas).
+    default: op
+  hoshiekyblock.admin.crafts:
+    description: Fabricar itens travados pelas missões (travas do missoes.yml).
     default: op
   hoshiekyblock.admin.protecao:
     description: Construir em qualquer ilha e fora delas, no mundo das ilhas.
