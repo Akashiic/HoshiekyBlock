@@ -107,6 +107,10 @@ Nada mais é obrigatório.
 | **Kunftig** (mod) | Partículas modernas (`END_ROD`, pétalas de cerejeira...) e o holograma da obsidiana. Sem ele, as partículas do 1.7.10 e o aviso pelo chat. |
 | **Multiverse-Core** | `/mv tp`, `/mvm set` e o resto no mundo das ilhas. Sem ele, o plugin carrega o mundo sozinho. |
 
+> **GriefPreventionPlus:** desligue-o no mundo das ilhas (`hoshieky_ilhas` em `GriefPrevention.Claims.DisabledWorlds`,
+> no `plugins/GriefPreventionData/config.yml`). Com ele ligado, a opção `LimitSkyTrees` faz as mudas sumirem e
+> voltarem para o inventário. As ilhas já são protegidas por este plugin, e ele avisa no console se faltar isso.
+
 O plugin é detectado e se adapta sozinho: no console aparece, por exemplo,
 `partículas: Kunftig; HUD: NecroTempus; Java 21`.
 

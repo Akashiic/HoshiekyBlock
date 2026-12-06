@@ -15,6 +15,7 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import com.akashic.hoshiekyblock.blueprint.BlueprintLoader;
@@ -150,6 +151,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         if (settings.registerInMultiverse()) {
             getServer().getScheduler().runTask(this, () -> islandWorld.registerInMultiverse(GENERATOR_ID));
         }
+        getServer().getScheduler().runTask(this, this::warnAboutGriefPrevention);
 
         for (String problem : problems) {
             getLogger().warning(problem);
@@ -158,6 +160,29 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
             + grid.spacing() + ", raio " + grid.radius() + ", altura " + grid.height() + "); partículas: "
             + effects.particles().engineName() + "; HUD: " + (hud.nativeHud() ? "NecroTempus" : "chat")
             + "; Java " + Runtime.version().feature() + ".");
+    }
+
+    /**
+     * GriefPreventionPlus refuses saplings placed "in the sky" outside claims ({@code LimitSkyTrees}), which on an
+     * island is every sapling: it disappears and goes back to the inventory. Claims make no sense on islands (this
+     * plugin protects them), so the island world belongs in its {@code Claims.DisabledWorlds}.
+     */
+    private void warnAboutGriefPrevention() {
+        Plugin gpp = getServer().getPluginManager().getPlugin("GriefPreventionPlus");
+        if (gpp == null || !gpp.isEnabled()) {
+            return;
+        }
+        Path file = getDataFolder().toPath().getParent().resolve("GriefPreventionData").resolve("config.yml");
+        if (!Files.isRegularFile(file)) {
+            return;
+        }
+        List<String> disabled = YamlConfiguration.loadConfiguration(file.toFile())
+            .getStringList("GriefPrevention.Claims.DisabledWorlds");
+        if (!disabled.contains(islandWorld.name())) {
+            getLogger().warning("O GriefPreventionPlus está ativo no mundo '" + islandWorld.name() + "': ele apaga as"
+                + " mudas plantadas nas ilhas (LimitSkyTrees). Ponha '" + islandWorld.name() + "' em"
+                + " GriefPrevention.Claims.DisabledWorlds no plugins/GriefPreventionData/config.yml e reinicie.");
+        }
     }
 
     @Override

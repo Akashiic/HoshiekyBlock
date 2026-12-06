@@ -54,6 +54,9 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   the island world and compares with its last look (the first look is only a baseline), and announces a ready mission
   once. An event-based version (snapshot before pickup/craft, diff a tick later) showed nothing on a real Crucible
   (checked with `scripts/teste-servidor/missoes.js`); the polling one works, also with the production plugins.
+* **GriefPreventionPlus** (production) cancels every sapling placed on an island (`LimitSkyTrees`, outside claims):
+  it vanishes back to the inventory. The island world must be in its `Claims.DisabledWorlds`; the plugin warns at
+  startup (`warnAboutGriefPrevention`). Found by wrapping every `BlockPlaceEvent` listener and logging who cancels.
 * A player who is dead cannot be teleported (`teleportNow` returns false); an island finished while its owner is
   dead makes them respawn on it.
 
