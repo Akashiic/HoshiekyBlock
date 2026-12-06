@@ -45,7 +45,9 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
 * **Missions**: `missoes.yml` (`mission/MissionBook`) holds stages in order; missions belong to the island
   (`Island#missionsDone`, saved as `missoes.feitas`), so the whole team progresses. A finished stage sets the
   generator to its `gerador` level. `travas` locks crafts in the island world until a stage is done
-  (`CraftLockListener`, PrepareItemCraftEvent); the default file opens the Ex Nihilo family over stages 1-4. Ex Nihilo recipe *changes* are not done here: the owner's
+  (`CraftLockListener`, PrepareItemCraftEvent plus CraftItemEvent; on Crucible the player's 2x2 grid fires it with
+  no viewers, so the crafter is `getView().getPlayer()`, and mod recipes may have no Bukkit recipe; checked with
+  `scripts/teste-servidor/travas.js` and the real Ex Nihilo); the default file opens the Ex Nihilo family over stages 1-4. Ex Nihilo recipe *changes* are not done here: the owner's
   MirrorProgress plugin applies per-world CraftTweaker scripts (`crafts/<grupo>/*.zs`); `extras/mirrorprogress` holds
   the owner's config that removes the Ex Nihilo family from the default group. Item ids accept Forge names
   (`modid:name` -> Crucible's `MODID_NAME` material); registry names were read from the mod jars with `javap`
