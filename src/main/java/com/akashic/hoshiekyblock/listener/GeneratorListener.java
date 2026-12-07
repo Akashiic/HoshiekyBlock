@@ -125,7 +125,7 @@ public final class GeneratorListener implements Listener {
         Location center = block.getLocation().add(0.5, 0.5, 0.5);
         List<Player> players = block.getWorld().getPlayers();
         for (Player player : players) {
-            if (island.isTeam(player.getUniqueId())
+            if (island.canBuild(player.getUniqueId())
                 && player.getLocation().distanceSquared(center) <= TELL_RADIUS * TELL_RADIUS) {
                 plugin.hud().actionBar(player, plugin.messages().text("gerador.raro", "bloco", name), false);
                 plugin.effects().rareOre(player);

@@ -168,7 +168,7 @@ public final class ObsidianListener implements Listener {
         plugin.effects().obsidianFormed(block.getLocation());
         long now = System.currentTimeMillis();
         for (Player player : world().getPlayers()) {
-            if (!island.isTeam(player.getUniqueId()) || player.getLocation().distanceSquared(center)
+            if (!island.canBuild(player.getUniqueId()) || player.getLocation().distanceSquared(center)
                 > TELL_RADIUS * TELL_RADIUS) {
                 continue;
             }
@@ -223,7 +223,7 @@ public final class ObsidianListener implements Listener {
         }
         Player player = event.getPlayer();
         Island island = plugin.registry().at(plugin.grid(), block.getX(), block.getZ());
-        if (island == null || !island.isTeam(player.getUniqueId())) {
+        if (island == null || !island.canBuild(player.getUniqueId())) {
             return; // Outside islands, or someone else's (the protection already said no).
         }
         if (obsidianNear(block)) {

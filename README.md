@@ -20,8 +20,8 @@
 ## ✦ O que é
 
 O **HoshiekyBlock** é um SkyBlock enxuto de propósito: poucos comandos, fáceis de lembrar, e muito capricho no que
-o jogador vê e ouve. Cada jogador ganha uma ilha flutuante num mundo de void só para elas, pode chamar amigos para a
-equipe e volta para casa quando quiser.
+o jogador vê e ouve. Cada jogador ganha uma ilha flutuante num mundo de void só para elas, pode chamar amigos para o
+time (jogar junto) ou como ajudantes, e volta para casa quando quiser.
 
 - 🌌 **Mundo de void criado sozinho**, já registrado no Multiverse-Core.
 - 🏝️ **Ilha clássica** com árvore e um baú embaixo dela, com o essencial para começar.
@@ -41,7 +41,7 @@ equipe e volta para casa quando quiser.
 - 💬 **Chat caprichado**: painéis e cartões centralizados com as larguras reais das letras do cliente 1.7.10, e
   mensagens longas quebradas entre palavras (nunca cortadas no meio).
 - 🌀 **Teleporte com carga**: alguns segundos parado, com boss bar e espiral de portal; andar ou levar dano cancela.
-- 🛡️ **Proteção automática**: só a equipe mexe na ilha. Ninguém constrói entre as ilhas.
+- 🛡️ **Proteção automática**: só o time e os ajudantes mexem na ilha. Ninguém constrói entre as ilhas.
 - 💾 **Seguro**: cada ilha num arquivo, gravado em segundo plano sem nunca deixar arquivo pela metade; se o servidor
   desligar no meio de uma criação, a ilha é terminada antes de desligar.
 
@@ -71,21 +71,24 @@ O modelo é um arquivo de texto (`modelos/padrao.yml`) que dá para editar: veja
 | `/ilha` | Abre o painel da ilha (passe o mouse nos comandos para ver a explicação, clique para usar). |
 | `/ilha criar` | Cria a sua ilha. |
 | `/ilha casa [dono]` | Leva você para a sua ilha, ou para a de um amigo com o nome dele (fique parado alguns segundos). |
-| `/ilha equipe [dono]` | Mostra a equipe: o dono, os membros, quem está online e se as visitas estão abertas. |
+| `/ilha time [lista]` | Mostra o time e os ajudantes, quem está online e se as visitas estão abertas. |
+| `/ilha time add <jogador>` | Chama um jogador para o **time**: jogam juntos e o progresso é um só. Se ele tiver ilha, é avisado em vermelho que ela será apagada (ou passada ao time dela) e precisa confirmar (só o dono). |
+| `/ilha time remover <jogador>` | Tira alguém do time (só o dono). |
 | `/ilha missoes` | Painel da etapa atual: o progresso de cada missão, o que falta (mouse em cima) e as chances do gerador; clique numa missão para entregar. |
 | `/ilha visitar <jogador>` | Vai até a ilha de outro jogador só para olhar (visitantes não mexem em nada). |
-| `/ilha adicionar <jogador>` | Convida um jogador online para a equipe (mesmo que ele já tenha a ilha dele). |
-| `/ilha remover <jogador>` | Tira um membro da equipe (só o dono). |
-| `/ilha transferir <membro>` | Passa a ilha para um membro; o antigo dono continua na equipe (só o dono, pede confirmação). |
+| `/ilha adicionar <jogador>` | Chama um **ajudante**: ele pode construir na sua ilha e continua com a dele; o progresso não é dividido. |
+| `/ilha remover <jogador>` | Tira um ajudante. |
+| `/ilha transferir <jogador>` | Passa a ilha para alguém do time; o antigo dono continua no time (só o dono, pede confirmação). |
 | `/ilha trancar` | Fecha ou abre a ilha para visitas; ao fechar, os visitantes vão para o spawn (só o dono). |
-| `/ilha sair [dono]` | Sai da ilha de um amigo em que você é membro (pede confirmação; a sua ilha continua sua). |
+| `/ilha sair [dono]` | Sai de uma ilha (pede confirmação). O dono que sai passa a ilha para o time; se ele estiver sozinho, a ilha é apagada. |
 | `/ilha definircasa` | Muda o ponto de chegada da ilha para onde você está (só o dono). |
 
 `aceitar` e `recusar` existem, mas o jogador nem precisa decorar: são os botões do convite.
 Atalhos: `/is`, e cada subcomando também aceita o nome em inglês (`create`, `home`, `add`, `remove`, `leave`...).
 
 **Para a staff** — `/hoshiekyblock` (ou `/hb`): `status`, `info <jogador>`, `ir <jogador>` (visitar a ilha de
-alguém), `gerador <jogador> [nível]` (ver ou mudar o nível do gerador) e `recarregar`.
+alguém), `gerador <jogador> [nível]` (ver ou mudar o nível do gerador), `apagar <jogador> confirmar` (apaga a ilha) e
+`recarregar`.
 
 ## 🔑 Permissões
 
@@ -139,11 +142,12 @@ guardado em `antigos/`. As chances do gerador só mudam se você nunca tiver mex
 | Arquivo | O que tem |
 |---|---|
 | `config.yml` | Mundo, altura e distância das ilhas, limite de membros, segundos de espera, efeitos ligados. |
+| `dados/apagadas/*.yml` | As ilhas apagadas (quem, quando e por quê). Os blocos não voltam. |
 | `mensagens.yml` | Todo texto que o jogador vê, com cores `&`. Uma mensagem vazia não é enviada. |
 | `modelos/padrao.yml` | O desenho da ilha e os itens do baú. |
 | `modelos/nether.yml`, `modelos/end.yml` | As ilhas do Nether e do End. |
 | `missoes.yml` | As etapas, as missões e as travas de craft. |
-| `dados/ilhas/*.yml` | Uma ilha por arquivo (dono, membros, ponto de chegada, visitas, gerador, missões feitas, dimensões construídas). |
+| `dados/ilhas/*.yml` | Uma ilha por arquivo (dono, centro, time, ajudantes, ponto de chegada, visitas, gerador, missões feitas, dimensões construídas). |
 
 Os pontos principais do `config.yml`:
 
@@ -152,7 +156,7 @@ ilhas:
   altura: 100          # y da superfície das ilhas
   distancia: 400       # entre o centro de uma ilha e o da vizinha
   raio-protecao: 75    # tamanho da área protegida de cada ilha
-  limite-membros: 4    # além do dono
+  limite-membros: 4    # time + ajudantes, além do dono
 teleporte:
   espera-segundos: 3
 gerador:
@@ -219,8 +223,9 @@ manual na 3 e a automação (Ex Astris, peneiras automáticas, bonecas) na 4. Pa
 que eles não existam nos mundos normais, há uma configuração pronta do MirrorProgress em
 [`extras/mirrorprogress`](extras/mirrorprogress/LEIA-ME.md).
 
-> A `distancia` e a `altura` ficam **travadas** depois que a primeira ilha existe (em `dados/grade.yml`): mudar a
-> distância depois tiraria a proteção do lugar das ilhas. O console avisa se alguém tentar.
+> A `distancia` e a `altura` valem para as **ilhas novas** (com `/hb recarregar`); as que já existem ficam onde estão,
+> e uma ilha nova nunca fica mais perto que a `distancia` de nenhuma. O `raio-protecao` muda só ao reiniciar, e o
+> console avisa e diminui o raio se as ilhas existentes estiverem perto demais para ele.
 
 ## 🧱 Modelos de ilha
 

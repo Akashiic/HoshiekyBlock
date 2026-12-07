@@ -26,12 +26,26 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
 * **Void world**: `generateBlockSections`, not `generate` (EndlessIDs; same choice as AkashicVoidGenerator). The plugin
   `loadbefore: [Multiverse-Core]` and creates the world in `onEnable`, then registers it in Multiverse one tick later.
   A bedrock block sits under the world spawn (cell 0 is never an island).
-* **Grid**: island N sits at `SpiralGrid.position(N) * distancia` (index 0 reserved). Islands are never deleted, so
-  `nextIndex = max + 1`. `distancia`/`altura` are locked in `dados/grade.yml` once islands exist.
+* **Placement**: every island stores its own center (`centro.x/y/z`, file format 2). A new island takes the first
+  spiral cell (`IslandPlacer`, `SpiralGrid.position(N) * distancia`, cell 0 reserved) whose Chebyshev distance to every
+  island, and to every island still being erased, is at least `distancia`; so changing `distancia`/`altura` (applied
+  on `/hb recarregar`) moves only new islands. `raio-protecao` is global, read at startup only, and cut down with a
+  warning when existing islands are too close for it. Format 1 files (no center) are converted with the old
+  `dados/grade.yml` spacing/height. Index numbers are never reused (`nextIndex = max + 1`, deleted ones reserved).
 * **1.7.10 chests re-orient when placed** (they face away from a solid neighbor present at that moment), so
   `CreationSequence#place` puts the model's data back after `setTypeIdAndData`. Grass under a log turns to dirt by
   itself; the default model already has dirt there.
-* **Teams**: a player owns at most one island and can also be a member of any number of others (`IslandRegistry#owned` / `#memberships`), so friends play together without giving up their own. `/ilha casa` and `/ilha sair` take an optional owner name and show buttons when the choice is ambiguous.
+* **Team vs helpers**: a player has at most one island of their own, owned or as a team member
+  (`IslandRegistry#main`; `/ilha time add`, shared missions and generator). Helpers (`/ilha adicionar`,
+  `IslandRegistry#helping`) only build and keep their own island. Joining a team gives up the player's own island:
+  it passes to its first team member, or is deleted, after a warning and `/ilha aceitar confirmar`. Only the owner
+  manages the team. Old format-1 members became helpers, except one with no island of their own who belonged to a
+  single island: they went to that team (`promoteOldMembers`). `/ilha casa` and `/ilha sair` take an optional owner
+  name and show buttons when the choice is ambiguous.
+* **Deletion** (`IslandEraser`): an island left empty, given up to join a team, or removed with `/hb apagar` leaves
+  the registry at once; its file goes to `dados/apagadas/` (`apagada.em`, `apagada.motivo`, `apagada.limpa`) and the
+  blocks (Nether/End pieces too) are cleared a few thousand per tick, containers emptied first, never-generated
+  chunks skipped. Unfinished erasures resume at startup. Players have no delete command.
 * **Nether and End** (`world/Dimension`, `island/DimensionService`, `listener/PortalListener`): void worlds named
   `<island world>/dimensions/nether|the_end` (Crucible accepts the nested name; it numbers the dimensions itself,
   e.g. 7 and 8, never -1/1). An island's nether/end island is built the first time someone crosses, at the same x/z
@@ -90,8 +104,10 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
 * **Old config files** (`config/ConfigUpgrade`): at startup and on `/hb recarregar`, `config.yml` and `mensagens.yml`
   are merged into the jar's copy as text (comments kept, the owner's values kept, unknown keys kept at the end of their
   section; `gerador.niveis` is taken whole). A section that is exactly an old jar default
-  (`resources/padroes-antigos/`) gets the new default: add the old text there when changing a default the owner may
-  never have touched. The old file goes to `antigos/`; nothing is written if a value would read differently.
+  (`resources/padroes-antigos/`) gets the new default, and so does any value equal to the one in an earlier released
+  jar (the full old files listed in `padroes-antigos/indice.txt`): **before changing `mensagens.yml` or `config.yml`,
+  add the released copy there** (`mensagens/<commit>.yml`, `config/<commit>.yml`) so untouched texts follow. A file
+  whose comments alone changed is rewritten too. The old file goes to `antigos/`; nothing is written if a value would read differently.
 * **Version**: bump `pluginVersion` (`build.gradle.kts`) for every jar handed to the owner, so jars never share a
   name.
 * **Chat layout** (`text/ChatCenter`): glyph widths measured from the 1.7.10 client (the same table as MirrorProgress's

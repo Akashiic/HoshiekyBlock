@@ -1,0 +1,14 @@
+config/4757202.yml
+config/76ba169.yml
+config/87c378b.yml
+config/a31bfc2.yml
+config/ecd1940.yml
+mensagens/007c8f1.yml
+mensagens/4757202.yml
+mensagens/55633c3.yml
+mensagens/65c93f8.yml
+mensagens/87c378b.yml
+mensagens/a31bfc2.yml
+mensagens/d70d48c.yml
+mensagens/ecd1940.yml
+mensagens/fa204a1.yml

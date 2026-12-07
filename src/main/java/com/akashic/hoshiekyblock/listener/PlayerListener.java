@@ -104,7 +104,7 @@ public final class PlayerListener implements Listener {
     public void onRespawn(PlayerRespawnEvent event) {
         Player player = event.getPlayer();
         if (plugin.islands().takeArrivalOnRespawn(player.getUniqueId())) {
-            Island fresh = plugin.registry().owned(player.getUniqueId());
+            Island fresh = plugin.registry().main(player.getUniqueId());
             if (fresh != null) {
                 event.setRespawnLocation(plugin.islands().safeHome(fresh));
                 return;
@@ -117,7 +117,7 @@ public final class PlayerListener implements Listener {
         // Dying on a teammate's island brings you back there; elsewhere, to your own (or first) island.
         UUID lastIsland = standingOn.get(player.getUniqueId());
         Island island = lastIsland == null ? null : plugin.registry().byId(lastIsland);
-        if (island == null || !island.isTeam(player.getUniqueId())) {
+        if (island == null || !island.canBuild(player.getUniqueId())) {
             island = plugin.registry().primary(player.getUniqueId());
         }
         if (island != null && !plugin.islands().isCreating(island.owner())) {
@@ -136,12 +136,12 @@ public final class PlayerListener implements Listener {
             return;
         }
         if (island != null) {
-            plugin.hud().actionBar(player, island.isTeam(player.getUniqueId())
+            plugin.hud().actionBar(player, island.canBuild(player.getUniqueId())
                 ? plugin.messages().text("ilha.entrou-propria")
                 : plugin.messages().text("ilha.entrou", "dono", island.ownerName()), false);
         } else {
             Island left = plugin.registry().byId(before);
-            if (left != null && !left.isTeam(player.getUniqueId())) {
+            if (left != null && !left.canBuild(player.getUniqueId())) {
                 plugin.hud().actionBar(player, plugin.messages().text("ilha.saiu", "dono", left.ownerName()), false);
             }
         }

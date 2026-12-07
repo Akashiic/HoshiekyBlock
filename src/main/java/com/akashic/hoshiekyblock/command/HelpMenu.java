@@ -28,15 +28,16 @@ final class HelpMenu {
 
     void show(Player player) {
         Messages msg = plugin.messages();
-        Island island = plugin.registry().owned(player.getUniqueId());
-        List<Island> memberships = plugin.registry().memberships(player.getUniqueId());
+        Island island = plugin.registry().main(player.getUniqueId());
+        List<Island> memberships = plugin.registry().helping(player.getUniqueId());
         player.sendMessage(msg.text("ajuda.linha"));
         for (String line : msg.lines("ajuda.cabecalho")) {
             player.sendMessage(ChatCenter.center(line));
         }
         if (island != null) {
-            player.sendMessage(ChatCenter.center(msg.text("ajuda.status-dono", "membros",
-                String.valueOf(island.members().size()), "limite", String.valueOf(plugin.settings().memberLimit()))));
+            player.sendMessage(ChatCenter.center(msg.text(island.isOwner(player.getUniqueId()) ? "ajuda.status-dono"
+                : "ajuda.status-time", "membros", String.valueOf(island.memberCount()), "limite",
+                String.valueOf(plugin.settings().memberLimit()), "dono", island.ownerName())));
         } else if (memberships.isEmpty()) {
             player.sendMessage(ChatCenter.center(msg.text("ajuda.status-sem-ilha")));
         }
@@ -64,7 +65,8 @@ final class HelpMenu {
             }
             String key = sub.primary();
             boolean takesPlayer = sub == IslandCommand.Sub.ADICIONAR || sub == IslandCommand.Sub.REMOVER
-                || sub == IslandCommand.Sub.VISITAR || sub == IslandCommand.Sub.TRANSFERIR;
+                || sub == IslandCommand.Sub.VISITAR || sub == IslandCommand.Sub.TRANSFERIR
+                || sub == IslandCommand.Sub.TIME;
             // Clicking types the command in the chat box (never runs it): the player confirms with Enter.
             player.spigot().sendMessage(Components.button(msg.text("ajuda.comando." + key),
                 msg.text("ajuda.dica." + key), "/ilha " + key + (takesPlayer ? " " : ""), false));

@@ -63,11 +63,11 @@ public final class MissionService {
         Location at = player.getLocation();
         if (plugin.isIslandWorld(at.getWorld())) {
             Island here = plugin.registry().at(plugin.grid(), at.getBlockX(), at.getBlockZ());
-            if (here != null && here.isTeam(id)) {
+            if (here != null && here.inTeam(id)) {
                 return here;
             }
         }
-        return plugin.registry().primary(id);
+        return plugin.registry().main(id);
     }
 
     // ---------------------------------------------------------------- the panel
@@ -506,9 +506,6 @@ public final class MissionService {
     }
 
     private static List<UUID> team(Island island) {
-        List<UUID> team = new ArrayList<>();
-        team.add(island.owner());
-        team.addAll(island.members().keySet());
-        return team;
+        return island.teamWithOwner();
     }
 }

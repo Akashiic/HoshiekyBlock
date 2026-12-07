@@ -4,17 +4,32 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
+import com.akashic.hoshiekyblock.grid.GridPosition;
+import com.akashic.hoshiekyblock.grid.SpiralGrid;
 import com.akashic.hoshiekyblock.world.Dimension;
 
-/** An island to and from its YAML file. */
+/**
+ * An island to and from its YAML file.
+ *
+ * <p>Format 1 (up to 0.2.0) saved the island's grid cell, whose center depended on {@code ilhas.distancia}; it is
+ * read with the spacing and height kept in {@code dados/grade.yml} ({@link Legacy}) and its members become helpers.
+ * Format 2 saves the center itself, so changing the spacing only affects new islands.
+ */
 public final class IslandCodec {
 
     /** Format of the files; raised when a field changes meaning. */
-    public static final int FORMAT = 1;
+    public static final int FORMAT = 2;
+
+    /** The grid format-1 files were laid on: their center is {@code cell * spacing}, at {@code height}. */
+    public record Legacy(int spacing, int height) {}
+
+    /** A read island, and whether it came from an older format (it should be saved again). */
+    public record Decoded(Island island, boolean upgraded, List<UUID> oldMembers) {}
 
     private IslandCodec() {}
 
@@ -23,14 +38,19 @@ public final class IslandCodec {
         yaml.set("formato", FORMAT);
         yaml.set("id", island.id().toString());
         yaml.set("indice", island.index());
-        yaml.set("celula.x", island.cell().x());
-        yaml.set("celula.z", island.cell().z());
+        yaml.set("centro.x", island.centerX());
+        yaml.set("centro.y", island.centerY());
+        yaml.set("centro.z", island.centerZ());
         yaml.set("criada-em", island.createdAt());
         yaml.set("dono.uuid", island.owner().toString());
         yaml.set("dono.nome", island.ownerName());
-        yaml.createSection("membros");
-        for (Map.Entry<UUID, String> member : island.members().entrySet()) {
-            yaml.set("membros." + member.getKey(), member.getValue());
+        yaml.createSection("time");
+        for (Map.Entry<UUID, String> member : island.team().entrySet()) {
+            yaml.set("time." + member.getKey(), member.getValue());
+        }
+        yaml.createSection("ajudantes");
+        for (Map.Entry<UUID, String> helper : island.helpers().entrySet()) {
+            yaml.set("ajudantes." + helper.getKey(), helper.getValue());
         }
         HomePoint home = island.home();
         yaml.set("casa.x", home.x());
@@ -49,7 +69,13 @@ public final class IslandCodec {
         return yaml.saveToString();
     }
 
+    /** Reads a current-format file. */
     public static Island decode(String text) {
+        return decode(text, null).island();
+    }
+
+    /** Reads a file of any format; {@code legacy} places format-1 islands (refused when it is {@code null}). */
+    public static Decoded decode(String text, Legacy legacy) {
         YamlConfiguration yaml = new YamlConfiguration();
         try {
             yaml.loadFromString(text);
@@ -57,7 +83,7 @@ public final class IslandCodec {
             throw new IllegalArgumentException("YAML inválido: " + e.getMessage(), e);
         }
         int format = yaml.getInt("formato", 0);
-        if (format != FORMAT) {
+        if (format != FORMAT && !(format == 1 && legacy != null)) {
             throw new IllegalArgumentException("formato " + format + " desconhecido (esperado " + FORMAT + ")");
         }
         UUID id = uuid(yaml, "id");
@@ -69,11 +95,27 @@ public final class IslandCodec {
         }
         HomePoint home = new HomePoint(yaml.getDouble("casa.x"), yaml.getDouble("casa.y"), yaml.getDouble("casa.z"),
             (float) yaml.getDouble("casa.yaw"), (float) yaml.getDouble("casa.pitch"));
-        Island island = new Island(id, index, owner, ownerName, home, yaml.getLong("criada-em"));
-        if (yaml.contains("celula.x") && (yaml.getInt("celula.x") != island.cell().x()
-            || yaml.getInt("celula.z") != island.cell().z())) {
-            throw new IllegalArgumentException("a célula gravada não corresponde ao índice " + index);
+        int x;
+        int y;
+        int z;
+        if (format == 1) {
+            GridPosition cell = SpiralGrid.position(index);
+            if (yaml.contains("celula.x") && (yaml.getInt("celula.x") != cell.x()
+                || yaml.getInt("celula.z") != cell.z())) {
+                throw new IllegalArgumentException("a célula gravada não corresponde ao índice " + index);
+            }
+            x = Math.multiplyExact(cell.x(), legacy.spacing());
+            y = legacy.height();
+            z = Math.multiplyExact(cell.z(), legacy.spacing());
+        } else {
+            if (!yaml.isConfigurationSection("centro")) {
+                throw new IllegalArgumentException("'centro' ausente");
+            }
+            x = yaml.getInt("centro.x");
+            y = yaml.getInt("centro.y");
+            z = yaml.getInt("centro.z");
         }
+        Island island = new Island(id, index, x, y, z, owner, ownerName, home, yaml.getLong("criada-em"));
         island.setLocked(yaml.getBoolean("visitas-trancadas", false));
         island.setGeneratorLevel(Math.max(1, yaml.getInt("gerador.nivel", 1)));
         for (String mission : yaml.getStringList("missoes.feitas")) {
@@ -85,19 +127,39 @@ public final class IslandCodec {
                 island.markBuilt(dimension);
             }
         }
-        ConfigurationSection members = yaml.getConfigurationSection("membros");
-        if (members != null) {
-            for (String key : members.getKeys(false)) {
-                UUID member;
-                try {
-                    member = UUID.fromString(key);
-                } catch (IllegalArgumentException e) {
-                    throw new IllegalArgumentException("membro com UUID inválido: " + key, e);
+        List<UUID> oldMembers = new ArrayList<>();
+        if (format == 1) {
+            // Old members could only build (and saw the island's missions): they become helpers; the plugin may
+            // promote some to the team (HoshiekyBlockPlugin#promoteOldMembers).
+            players(yaml, "membros", (player, name) -> {
+                island.putHelper(player, name);
+                oldMembers.add(player);
+            });
+        } else {
+            players(yaml, "time", island::putTeam);
+            players(yaml, "ajudantes", (player, name) -> {
+                if (!island.inTeam(player)) {
+                    island.putHelper(player, name);
                 }
-                island.putMember(member, members.getString(key, "?"));
-            }
+            });
         }
-        return island;
+        return new Decoded(island, format != FORMAT, oldMembers);
+    }
+
+    private static void players(YamlConfiguration yaml, String path, BiConsumer<UUID, String> into) {
+        ConfigurationSection section = yaml.getConfigurationSection(path);
+        if (section == null) {
+            return;
+        }
+        for (String key : section.getKeys(false)) {
+            UUID player;
+            try {
+                player = UUID.fromString(key);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("jogador com UUID inválido em '" + path + "': " + key, e);
+            }
+            into.accept(player, section.getString(key, "?"));
+        }
     }
 
     private static UUID uuid(YamlConfiguration yaml, String path) {

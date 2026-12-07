@@ -15,13 +15,23 @@ import java.util.Set;
  * indentation, which is how the plugin's files are written. Sections in {@code opaque} (like {@code gerador.niveis},
  * whose keys are the owner's own list) are taken whole from the owner's file, unless they are exactly a default of
  * an older jar ({@code oldDefaults}): an owner who never touched them gets the new default.
+ *
+ * <p>The same goes for any key, given the files older jars shipped ({@code oldJars}): a text the owner left exactly as
+ * an older jar had it takes the jar's new text (reported in {@link Result#updated()}); one the owner changed stays.
  */
 public final class ConfigUpgrade {
 
-    /** The merged text and the keys (dotted paths) the owner's file did not have. */
-    public record Result(String text, List<String> added) {
+    /**
+     * The merged text, the keys (dotted paths) the owner's file did not have, and those that still had an older
+     * jar's default and took the new one.
+     */
+    public record Result(String text, List<String> added, List<String> updated) {
+        public Result(String text, List<String> added) {
+            this(text, added, List.of());
+        }
+
         public boolean changed() {
-            return !added.isEmpty();
+            return !added.isEmpty() || !updated.isEmpty();
         }
     }
 
@@ -47,22 +57,42 @@ public final class ConfigUpgrade {
      */
     public static Result merge(String jarText, String serverText, Set<String> opaque,
                                Map<String, List<String>> oldDefaults) {
+        return merge(jarText, serverText, opaque, oldDefaults, List.of());
+    }
+
+    /** @param oldJars the whole files older jars shipped, to recognize texts the owner never changed */
+    public static Result merge(String jarText, String serverText, Set<String> opaque,
+                               Map<String, List<String>> oldDefaults, List<String> oldJars) {
         List<String> trailerOfJar = new ArrayList<>();
         List<Node> jar = parse(lines(jarText), -1, trailerOfJar);
         List<Node> server = parse(lines(serverText), -1, new ArrayList<>());
+        List<List<Node>> olds = new ArrayList<>();
+        for (String old : oldJars) {
+            olds.add(parse(lines(old), -1, new ArrayList<>()));
+        }
         List<String> out = new ArrayList<>();
         List<String> added = new ArrayList<>();
-        merge(jar, server, "", opaque, oldDefaults, out, added);
+        List<String> updated = new ArrayList<>();
+        merge(jar, server, olds, "", opaque, oldDefaults, out, added, updated);
         out.addAll(trailerOfJar);
-        return new Result(String.join("\n", out) + "\n", Collections.unmodifiableList(added));
+        return new Result(String.join("\n", out) + "\n", Collections.unmodifiableList(added),
+            Collections.unmodifiableList(updated));
     }
 
-    private static void merge(List<Node> jar, List<Node> server, String path, Set<String> opaque,
-                              Map<String, List<String>> oldDefaults, List<String> out, List<String> added) {
+    private static void merge(List<Node> jar, List<Node> server, List<List<Node>> olds, String path,
+                              Set<String> opaque, Map<String, List<String>> oldDefaults, List<String> out,
+                              List<String> added, List<String> updated) {
         for (Node d : jar) {
             String here = path.isEmpty() ? d.key : path + "." + d.key;
             Node c = find(server, d.key);
             out.addAll(d.leading);
+            List<Node> oldHere = new ArrayList<>();
+            for (List<Node> old : olds) {
+                Node o = find(old, d.key);
+                if (o != null) {
+                    oldHere.add(o);
+                }
+            }
             if (c == null) {
                 emitValue(d, 0, out);
                 added.add(here);
@@ -71,7 +101,16 @@ public final class ConfigUpgrade {
                 added.add(here);
             } else if (d.map && c.map && !opaque.contains(here)) {
                 out.add(d.header);
-                merge(d.children, c.children, here, opaque, oldDefaults, out, added);
+                List<List<Node>> oldChildren = new ArrayList<>();
+                for (Node o : oldHere) {
+                    if (o.map) {
+                        oldChildren.add(o.children);
+                    }
+                }
+                merge(d.children, c.children, oldChildren, here, opaque, oldDefaults, out, added, updated);
+            } else if (!whole(c).equals(whole(d)) && oldHere.stream().anyMatch(o -> whole(o).equals(whole(c)))) {
+                emitValue(d, 0, out); // the owner never changed it: the new default
+                updated.add(here);
             } else {
                 emitValue(c, d.indent - c.indent, out); // the owner's value, at the jar's indentation
             }
@@ -98,6 +137,13 @@ public final class ConfigUpgrade {
             }
         }
         return false;
+    }
+
+    /** The key's line and everything under it, without comments, blank lines or indentation. */
+    private static List<String> whole(Node n) {
+        List<String> lines = new ArrayList<>();
+        emitValue(n, 0, lines);
+        return normalize(lines);
     }
 
     private static boolean sameContent(Node a, Node b) {

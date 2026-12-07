@@ -13,6 +13,7 @@ arquivos do mundo e confere se as ilhas ficaram idênticas ao modelo.
 | `dimensoes.js` | (Hoshi com a etapa 2 feita.) Monta a moldura de obsidiana na ilha, o plugin acende o portal, atravessa e a ilha do Nether é construída; enche a moldura do End com 12 olhos, o End recusa pela etapa, libera pelo `config.yml` (variável `CONFIG`), entra no End, volta pelo portal do End, vai de novo ao Nether e volta pelo portal do modelo. Começa com as dimensões não construídas (veja o topo do arquivo para zerar). |
 | `gerador.js` | (Hoshi com ilha.) OP e no criativo, monta com o WorldEdit uma calha de pedregulho ao lado da ilha, quebra o bloco gerado `VEZES` vezes (padrão 100) em cada nível de `NIVEIS` (padrão `1,2,4`) e mostra quantos minérios saíram. |
 | `bossbar.js` | Cria a ilha e usa `/ilha casa`, e confere que o último pacote de cada boss bar é a remoção (nenhuma barra fica presa na tela). |
+| `time.js` | (Hoshi com ilha, Amigo sem; variáveis `FIFO` e `CONFIG`.) A ilha nova respeita a `distancia`; ajudante continua com a ilha dele; convite para o time avisa e pede confirmação, a ilha do Amigo vai para `dados/apagadas` e os blocos somem; no time não cria ilha nem chama gente; o dono tira do time; sair sozinho apaga a ilha; `/hb apagar` pede confirmação. |
 | `fml.js` | O aperto de mão FML (Forge 1.7.10, protocolo 2) que um servidor Forge exige do cliente. |
 | `verificar-ilhas.py` | Compara bloco a bloco (id e data) as ilhas gravadas com o modelo, e conta os itens do baú. Conhece os blocos do modelo padrão; para outros, acrescente o id em `IDS`. |
 | `region.py` | Leitor mínimo de arquivos `.mca` (Anvil), sem dependências. |
@@ -50,4 +51,4 @@ Pare o servidor (o Minecraft só grava os chunks ao salvar) e confira as ilhas:
 python3 -I verificar-ilhas.py <servidor>/world/hoshieky_ilhas/region ../../src/main/resources/modelos/padrao.yml 400,0 400,400
 ```
 
-Com um mundo novo, as ilhas seguem a espiral: a 1ª em `400,0`, a 2ª em `400,400`, a 3ª em `0,400`, a 4ª em `-400,400`.
+Com um mundo novo e `distancia: 400`, as ilhas seguem a espiral: a 1ª em `400,0`, a 2ª em `400,400`, a 3ª em `0,400`, a 4ª em `-400,400`. O centro de cada uma está no arquivo dela (`centro:`) e no `/hb info`.

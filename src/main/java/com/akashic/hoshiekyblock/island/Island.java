@@ -1,44 +1,52 @@
 package com.akashic.hoshiekyblock.island;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-import com.akashic.hoshiekyblock.grid.GridPosition;
-import com.akashic.hoshiekyblock.grid.SpiralGrid;
 import com.akashic.hoshiekyblock.world.Dimension;
 
 /**
- * An island: its place on the grid (fixed for life), its owner and members, and its home point. Mutated only on the
- * server thread, through {@link IslandRegistry} so the player index stays in step.
+ * An island: its center (fixed for life), its owner, its team and helpers, and its home point. The owner and the
+ * team share the island and its progress (missions, generator); helpers ({@code /ilha adicionar}) may only build
+ * there, and keep their own island. Mutated only on the server thread, through {@link IslandRegistry} so the player
+ * indexes stay in step.
  */
 public final class Island {
 
     private final UUID id;
     private final long index;
-    private final GridPosition cell;
+    private final int centerX;
+    private final int centerY;
+    private final int centerZ;
     private final long createdAt;
     private UUID owner;
     private String ownerName;
-    private final Map<UUID, String> members = new LinkedHashMap<>();
+    private final Map<UUID, String> team = new LinkedHashMap<>();
+    private final Map<UUID, String> helpers = new LinkedHashMap<>();
     private HomePoint home;
     private boolean locked;
     private int generatorLevel = 1;
     private final Set<String> missionsDone = new LinkedHashSet<>();
     private final Set<Dimension> built = EnumSet.noneOf(Dimension.class);
 
-    public Island(UUID id, long index, UUID owner, String ownerName, HomePoint home, long createdAt) {
+    public Island(UUID id, long index, int centerX, int centerY, int centerZ, UUID owner, String ownerName,
+                  HomePoint home, long createdAt) {
         this.id = Objects.requireNonNull(id, "id");
         if (index < 1) {
-            throw new IllegalArgumentException("o índice 0 é reservado ao spawn do mundo: " + index);
+            throw new IllegalArgumentException("o índice começa em 1: " + index);
         }
         this.index = index;
-        this.cell = SpiralGrid.position(index);
+        this.centerX = centerX;
+        this.centerY = centerY;
+        this.centerZ = centerZ;
         this.owner = Objects.requireNonNull(owner, "owner");
         this.ownerName = Objects.requireNonNull(ownerName, "ownerName");
         this.home = Objects.requireNonNull(home, "home");
@@ -49,13 +57,28 @@ public final class Island {
         return id;
     }
 
-    /** Position on the spiral; also fixes {@link #cell()}. */
+    /** The island's number, in order of creation (shown to staff). */
     public long index() {
         return index;
     }
 
-    public GridPosition cell() {
-        return cell;
+    /** Block x of the island's center. */
+    public int centerX() {
+        return centerX;
+    }
+
+    /** Y of the island's surface. */
+    public int centerY() {
+        return centerY;
+    }
+
+    public int centerZ() {
+        return centerZ;
+    }
+
+    /** Whether the block column lies in the island's protected square of the given radius. */
+    public boolean contains(int radius, int blockX, int blockZ) {
+        return Math.abs((long) blockX - centerX) <= radius && Math.abs((long) blockZ - centerZ) <= radius;
     }
 
     public long createdAt() {
@@ -70,9 +93,14 @@ public final class Island {
         return ownerName;
     }
 
-    /** Members besides the owner, in the order they joined, with their last known names. */
-    public Map<UUID, String> members() {
-        return Collections.unmodifiableMap(members);
+    /** The team besides the owner (they share the island), in the order they joined, with their last known names. */
+    public Map<UUID, String> team() {
+        return Collections.unmodifiableMap(team);
+    }
+
+    /** Helpers: players who may build here but keep their own island and progress. */
+    public Map<UUID, String> helpers() {
+        return Collections.unmodifiableMap(helpers);
     }
 
     public HomePoint home() {
@@ -83,19 +111,48 @@ public final class Island {
         return owner.equals(player);
     }
 
-    /** Owner or member. */
-    public boolean isTeam(UUID player) {
-        return owner.equals(player) || members.containsKey(player);
+    /** Owner or team: the island is theirs too, with its missions and generator. */
+    public boolean inTeam(UUID player) {
+        return owner.equals(player) || team.containsKey(player);
     }
 
-    /** Owner included. */
-    public int teamSize() {
-        return 1 + members.size();
+    /** Owner, team or helper: may build and open things here. */
+    public boolean canBuild(UUID player) {
+        return inTeam(player) || helpers.containsKey(player);
     }
 
-    /** The member whose last known name is {@code name}, ignoring case. */
-    public UUID memberByName(String name) {
-        for (Map.Entry<UUID, String> e : members.entrySet()) {
+    /** Team and helpers, owner not counted: what {@code limite-membros} limits. */
+    public int memberCount() {
+        return team.size() + helpers.size();
+    }
+
+    /** Owner first, then the team: the players who share the island. */
+    public List<UUID> teamWithOwner() {
+        List<UUID> all = new ArrayList<>(1 + team.size());
+        all.add(owner);
+        all.addAll(team.keySet());
+        return all;
+    }
+
+    /** Everyone who may build here: owner, team, helpers. */
+    public List<UUID> everyone() {
+        List<UUID> all = teamWithOwner();
+        all.addAll(helpers.keySet());
+        return all;
+    }
+
+    /** The team member whose last known name is {@code name}, ignoring case. */
+    public UUID teamByName(String name) {
+        return byName(team, name);
+    }
+
+    /** The helper whose last known name is {@code name}, ignoring case. */
+    public UUID helperByName(String name) {
+        return byName(helpers, name);
+    }
+
+    private static UUID byName(Map<UUID, String> players, String name) {
+        for (Map.Entry<UUID, String> e : players.entrySet()) {
             if (e.getValue().equalsIgnoreCase(name)) {
                 return e.getKey();
             }
@@ -103,20 +160,36 @@ public final class Island {
         return null;
     }
 
-    /** The name we last saw for a team player. */
+    /** The name we last saw for a player of the island. */
     public String nameOf(UUID player) {
-        return owner.equals(player) ? ownerName : members.get(player);
-    }
-
-    void putMember(UUID player, String name) {
         if (owner.equals(player)) {
-            throw new IllegalArgumentException("o dono não pode ser membro da própria ilha");
+            return ownerName;
         }
-        members.put(player, name);
+        String name = team.get(player);
+        return name != null ? name : helpers.get(player);
     }
 
-    boolean dropMember(UUID player) {
-        return members.remove(player) != null;
+    void putTeam(UUID player, String name) {
+        if (owner.equals(player)) {
+            throw new IllegalArgumentException("o dono já é do time");
+        }
+        helpers.remove(player);
+        team.put(player, name);
+    }
+
+    boolean dropTeam(UUID player) {
+        return team.remove(player) != null;
+    }
+
+    void putHelper(UUID player, String name) {
+        if (inTeam(player)) {
+            throw new IllegalArgumentException("quem é do time não precisa ser ajudante");
+        }
+        helpers.put(player, name);
+    }
+
+    boolean dropHelper(UUID player) {
+        return helpers.remove(player) != null;
     }
 
     /** Keeps the names fresh when a team player logs in under a new name. */
@@ -128,9 +201,11 @@ public final class Island {
             ownerName = name;
             return true;
         }
-        if (members.containsKey(player) && !name.equals(members.get(player))) {
-            members.put(player, name);
-            return true;
+        for (Map<UUID, String> group : List.of(team, helpers)) {
+            if (group.containsKey(player) && !name.equals(group.get(player))) {
+                group.put(player, name);
+                return true;
+            }
         }
         return false;
     }
@@ -184,13 +259,13 @@ public final class Island {
         built.add(Objects.requireNonNull(dimension, "dimension"));
     }
 
-    /** The member becomes the owner; the old owner stays on as the last member. */
+    /** The team member becomes the owner; the old owner stays on in the team. */
     void transferTo(UUID newOwner) {
-        String newName = members.remove(newOwner);
+        String newName = team.remove(newOwner);
         if (newName == null) {
-            throw new IllegalArgumentException("só um membro pode receber a ilha");
+            throw new IllegalArgumentException("só quem é do time pode receber a ilha");
         }
-        members.put(owner, ownerName);
+        team.put(owner, ownerName);
         owner = newOwner;
         ownerName = newName;
     }

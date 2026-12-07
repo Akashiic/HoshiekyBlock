@@ -1,6 +1,7 @@
 package com.akashic.hoshiekyblock.island;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -14,11 +15,11 @@ import org.junit.jupiter.api.Test;
 class IslandRegistryTest {
 
     private static Island island(long index, UUID owner, String name) {
-        return new Island(UUID.randomUUID(), index, owner, name, new HomePoint(0, 0, 0, 0, 0), 0);
+        return IslandCodecTest.island(index, (int) index * 1000, 0, owner, name);
     }
 
     @Test
-    void anOwnerCanAlsoJoinFriendsIslands() {
+    void anOwnerCanAlsoHelpOnFriendsIslands() {
         IslandRegistry registry = new IslandRegistry();
         UUID hoshi = UUID.randomUUID();
         UUID amigo = UUID.randomUUID();
@@ -30,85 +31,104 @@ class IslandRegistryTest {
         registry.add(doAmigo);
         registry.add(doTerceiro);
 
-        registry.addMember(deHoshi, amigo, "Amigo");
-        registry.addMember(doTerceiro, amigo, "Amigo");
-        registry.addMember(doAmigo, hoshi, "Hoshi");
+        registry.addHelper(deHoshi, amigo, "Amigo");
+        registry.addHelper(doTerceiro, amigo, "Amigo");
+        registry.addHelper(doAmigo, hoshi, "Hoshi");
 
-        assertSame(doAmigo, registry.owned(amigo), "keeps their own island");
-        assertEquals(List.of(deHoshi, doTerceiro), registry.memberships(amigo), "join order");
+        assertSame(doAmigo, registry.main(amigo), "keeps their own island");
+        assertEquals(List.of(deHoshi, doTerceiro), registry.helping(amigo), "join order");
         assertEquals(List.of(doAmigo, deHoshi, doTerceiro), registry.islandsOf(amigo), "own island first");
-        assertSame(doAmigo, registry.primary(amigo));
-        assertTrue(deHoshi.isTeam(amigo) && doTerceiro.isTeam(amigo));
+        assertTrue(deHoshi.canBuild(amigo) && !deHoshi.inTeam(amigo), "helpers build but do not share");
         assertSame(doTerceiro, IslandRegistry.byOwnerName(registry.islandsOf(amigo), "terceiro"));
     }
 
     @Test
-    void membershipChangesKeepTheIndexes() {
+    void theTeamSharesOneIsland() {
         IslandRegistry registry = new IslandRegistry();
-        UUID owner = UUID.randomUUID();
-        UUID member = UUID.randomUUID();
-        Island a = island(1, owner, "Dono");
-        registry.add(a);
-        registry.addMember(a, member, "Membro");
-        assertThrows(IllegalStateException.class, () -> registry.addMember(a, member, "Membro"));
-        assertThrows(IllegalStateException.class, () -> registry.addMember(a, owner, "Dono"));
+        UUID dono = UUID.randomUUID();
+        UUID ana = UUID.randomUUID();
+        Island ilha = island(1, dono, "Dono");
+        registry.add(ilha);
+        registry.addHelper(ilha, ana, "Ana");
+        registry.addTeam(ilha, ana, "Ana");
+        assertTrue(ilha.inTeam(ana));
+        assertEquals(List.of(), List.copyOf(ilha.helpers().keySet()), "a helper moves up to the team");
+        assertEquals(List.of(), registry.helping(ana));
+        assertSame(ilha, registry.main(ana));
+        assertSame(ilha, registry.teamOf(ana));
+        assertNull(registry.owned(ana));
+        assertSame(ilha, registry.mainByName("ana"));
 
-        assertSame(a, registry.primary(member), "a member without an island of their own");
-        assertTrue(registry.removeMember(a, member));
-        assertEquals(List.of(), registry.islandsOf(member));
-        assertNull(registry.primary(member));
+        UUID outroDono = UUID.randomUUID();
+        registry.add(island(2, outroDono, "Outro"));
+        assertThrows(IllegalStateException.class, () -> registry.addTeam(ilha, outroDono, "Outro"),
+            "an owner must give up their island first");
+        assertThrows(IllegalStateException.class, () -> registry.add(island(3, ana, "Ana")),
+            "someone in a team owns nothing else");
+
+        assertTrue(registry.removeTeam(ilha, ana));
+        assertNull(registry.main(ana));
+        assertFalse(ilha.canBuild(ana));
     }
 
     @Test
-    void loadsMembersSpreadOverSeveralIslands() {
+    void removingAnIslandFreesEveryone() {
         IslandRegistry registry = new IslandRegistry();
-        UUID shared = UUID.randomUUID();
-        Island a = island(1, UUID.randomUUID(), "A");
-        Island b = island(2, UUID.randomUUID(), "B");
-        a.putMember(shared, "S");
-        b.putMember(shared, "S");
-        registry.add(a);
-        registry.add(b);
-        assertEquals(List.of(a, b), registry.memberships(shared));
-
-        UUID owner = a.owner();
-        assertThrows(IllegalStateException.class, () -> registry.add(island(3, owner, "A")), "one island owned");
+        UUID dono = UUID.randomUUID();
+        UUID ana = UUID.randomUUID();
+        UUID bia = UUID.randomUUID();
+        Island ilha = island(5, dono, "Dono");
+        registry.add(ilha);
+        registry.addTeam(ilha, ana, "Ana");
+        registry.addHelper(ilha, bia, "Bia");
+        registry.remove(ilha);
+        assertNull(registry.main(dono));
+        assertNull(registry.main(ana));
+        assertEquals(List.of(), registry.helping(bia));
+        assertNull(registry.at(100, 5000, 0));
+        assertEquals(6, registry.nextIndex(), "numbers are not reused");
+        registry.add(island(5, UUID.randomUUID(), "Novo")); // the spot is free again
     }
 
     @Test
-    void transferSwapsOwnerAndMember() {
+    void transferSwapsOwnerAndTeamMember() {
         IslandRegistry registry = new IslandRegistry();
         UUID dono = UUID.randomUUID();
         UUID ana = UUID.randomUUID();
         UUID bia = UUID.randomUUID();
         Island ilha = island(1, dono, "Dono");
         registry.add(ilha);
-        registry.addMember(ilha, ana, "Ana");
-        registry.addMember(ilha, bia, "Bia");
+        registry.addTeam(ilha, ana, "Ana");
+        registry.addTeam(ilha, bia, "Bia");
 
         registry.transfer(ilha, ana);
         assertEquals(ana, ilha.owner());
         assertEquals("Ana", ilha.ownerName());
-        assertEquals(List.of(bia, dono), List.copyOf(ilha.members().keySet()), "the old owner stays, last");
+        assertEquals(List.of(bia, dono), List.copyOf(ilha.team().keySet()), "the old owner stays, last");
         assertSame(ilha, registry.owned(ana));
         assertNull(registry.owned(dono));
-        assertEquals(List.of(ilha), registry.memberships(dono));
-        assertEquals(List.of(), registry.memberships(ana));
-        assertSame(ilha, registry.ownedByName("ana"));
+        assertSame(ilha, registry.teamOf(dono));
+        assertNull(registry.teamOf(ana));
     }
 
     @Test
-    void transferRefusesStrangersAndOwners() {
+    void onlyTheTeamCanReceiveTheIsland() {
         IslandRegistry registry = new IslandRegistry();
         UUID dono = UUID.randomUUID();
-        UUID outroDono = UUID.randomUUID();
+        UUID ajudante = UUID.randomUUID();
         Island ilha = island(1, dono, "Dono");
-        Island outra = island(2, outroDono, "Outro");
         registry.add(ilha);
-        registry.add(outra);
+        registry.addHelper(ilha, ajudante, "Ajudante");
+        assertThrows(IllegalArgumentException.class, () -> registry.transfer(ilha, ajudante));
         assertThrows(IllegalArgumentException.class, () -> registry.transfer(ilha, UUID.randomUUID()));
-        registry.addMember(ilha, outroDono, "Outro");
-        assertThrows(IllegalStateException.class, () -> registry.transfer(ilha, outroDono), "nobody owns two");
         assertSame(ilha, registry.owned(dono), "nothing changed");
+    }
+
+    @Test
+    void twoIslandsCannotShareACenter() {
+        IslandRegistry registry = new IslandRegistry();
+        registry.add(IslandCodecTest.island(1, 800, 0, UUID.randomUUID(), "A"));
+        assertThrows(IllegalStateException.class,
+            () -> registry.add(IslandCodecTest.island(2, 800, 0, UUID.randomUUID(), "B")));
     }
 }

@@ -51,7 +51,7 @@ public final class ProtectionListener implements Listener {
             return true;
         }
         Island island = plugin.registry().at(plugin.grid(), at.getBlockX(), at.getBlockZ());
-        return island != null && island.isTeam(player.getUniqueId());
+        return island != null && island.canBuild(player.getUniqueId());
     }
 
     private boolean deny(Player player, Location at, boolean notify) {

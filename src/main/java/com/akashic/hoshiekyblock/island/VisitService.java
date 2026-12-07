@@ -37,16 +37,16 @@ public final class VisitService {
 
     /** Whether the player may stand on the island: its team, anyone while it is open, staff always. */
     public static boolean mayEnter(Player player, Island island) {
-        return !island.locked() || island.isTeam(player.getUniqueId()) || player.hasPermission(BYPASS_PERMISSION);
+        return !island.locked() || island.canBuild(player.getUniqueId()) || player.hasPermission(BYPASS_PERMISSION);
     }
 
     // ---------------------------------------------------------------- visitar
 
     public void visit(Player player, String name) {
-        Island island = registry().ownedByName(name);
+        Island island = registry().mainByName(name);
         if (island == null) {
             Player online = IslandService.onlineExact(name);
-            island = online == null ? null : registry().owned(online.getUniqueId());
+            island = online == null ? null : registry().main(online.getUniqueId());
         }
         if (island == null) {
             msg().chat(player, "visitar.sem-ilha", "jogador", name);
@@ -54,7 +54,7 @@ public final class VisitService {
             return;
         }
         UUID id = player.getUniqueId();
-        if (island.isTeam(id)) {
+        if (island.canBuild(id)) {
             plugin.islands().home(player, island.ownerName());
             return;
         }
@@ -84,10 +84,9 @@ public final class VisitService {
                 return;
             }
             plugin.hud().actionBar(player, msg().text("visitar.chegou", "dono", now.ownerName()), false);
-            for (UUID teammate : now.members().keySet()) {
+            for (UUID teammate : now.everyone()) {
                 tellVisit(teammate, player);
             }
-            tellVisit(now.owner(), player);
         });
     }
 
@@ -103,7 +102,7 @@ public final class VisitService {
 
     /** Opens or closes the player's island to visitors; closing sends the visitors on it to the spawn. */
     public void toggleLock(Player player) {
-        Island island = plugin.islands().requireOwned(player, "trancar.so-dono");
+        Island island = plugin.islands().requireMain(player, "trancar.so-dono");
         if (island == null) {
             return;
         }

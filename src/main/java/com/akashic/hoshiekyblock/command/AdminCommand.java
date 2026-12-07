@@ -3,6 +3,7 @@ package com.akashic.hoshiekyblock.command;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -17,7 +18,6 @@ import org.bukkit.entity.Player;
 
 import com.akashic.hoshiekyblock.HoshiekyBlockPlugin;
 import com.akashic.hoshiekyblock.config.Messages;
-import com.akashic.hoshiekyblock.grid.IslandGrid;
 import com.akashic.hoshiekyblock.island.Island;
 import com.akashic.hoshiekyblock.island.IslandService;
 
@@ -25,7 +25,12 @@ import com.akashic.hoshiekyblock.island.IslandService;
 public final class AdminCommand implements TabExecutor {
 
     public static final String PERMISSION = "hoshiekyblock.admin";
-    private static final List<String> SUBS = List.of("recarregar", "info", "ir", "gerador", "status");
+    private static final List<String> SUBS = List.of("recarregar", "info", "ir", "gerador", "apagar", "status");
+    /** How long "/hb apagar" waits for the confirmation. */
+    private static final long DELETE_CONFIRM_MILLIS = 15_000;
+
+    /** Who asked to delete which island, and until when the confirmation counts. */
+    private final Map<String, Long> deleteConfirm = new HashMap<>();
 
     private final HoshiekyBlockPlugin plugin;
 
@@ -112,6 +117,33 @@ public final class AdminCommand implements TabExecutor {
                 plugin.storage().save(island);
                 msg.chat(sender, "admin.gerador-definido", "dono", island.ownerName(), "nivel", String.valueOf(level));
             }
+            case "apagar", "delete" -> {
+                if (args.length < 2) {
+                    msg.chat(sender, "geral.uso", "uso", "/" + label + " apagar <jogador>");
+                    return true;
+                }
+                Island island = mainOf(args[1]); // never an island the player only helps on
+                if (island == null) {
+                    msg.chat(sender, "admin.sem-ilha", "jogador", args[1]);
+                    return true;
+                }
+                String key = sender.getName() + "|" + island.id();
+                long now = System.currentTimeMillis();
+                Long until = deleteConfirm.remove(key);
+                boolean confirmed = args.length >= 3 && args[2].equalsIgnoreCase("confirmar");
+                if (!confirmed || until == null || now > until) {
+                    deleteConfirm.put(key, now + DELETE_CONFIRM_MILLIS);
+                    msg.chat(sender, "admin.apagar-confirmar", "dono", island.ownerName(), "pessoas",
+                        String.valueOf(1 + island.memberCount()), "comando",
+                        "/" + label + " apagar " + args[1] + " confirmar");
+                    return true;
+                }
+                if (plugin.islands().delete(island, "apagada pela staff (" + sender.getName() + ")", null)) {
+                    msg.chat(sender, "admin.apagada", "dono", island.ownerName());
+                } else {
+                    msg.chat(sender, "casa.criando");
+                }
+            }
             case "status" -> {
                 for (String line : msg.lines("admin.status",
                     "versao", plugin.getDescription().getVersion(),
@@ -122,38 +154,62 @@ public final class AdminCommand implements TabExecutor {
                     "hud", plugin.hud().nativeHud() ? "NecroTempus" : "chat",
                     "distancia", String.valueOf(plugin.grid().spacing()),
                     "raio", String.valueOf(plugin.grid().radius()),
-                    "altura", String.valueOf(plugin.grid().height()))) {
+                    "altura", String.valueOf(plugin.grid().height()),
+                    "apagando", String.valueOf(plugin.eraser().pending()))) {
                     sender.sendMessage(line);
                 }
             }
-            default -> msg.chat(sender, "geral.uso", "uso", "/" + label + " <recarregar|info|ir|gerador|status>");
+            default -> msg.chat(sender, "geral.uso", "uso",
+                "/" + label + " <recarregar|info|ir|gerador|apagar|status>");
         }
         return true;
     }
 
     private void info(CommandSender sender, Island island) {
         Messages msg = plugin.messages();
-        IslandGrid grid = plugin.grid();
-        StringBuilder members = new StringBuilder();
-        for (Map.Entry<UUID, String> member : island.members().entrySet()) {
-            if (!members.isEmpty()) {
-                members.append("§7, ");
-            }
-            members.append(Bukkit.getPlayer(member.getKey()) != null ? "§a" : "§f").append(member.getValue());
-        }
+        String team = names(island.team());
+        String helpers = names(island.helpers());
         String created = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.of("pt", "BR"))
             .format(new Date(island.createdAt()));
         for (String line : msg.lines("admin.info",
             "dono", island.ownerName(),
             "indice", String.valueOf(island.index()),
-            "x", String.valueOf(grid.centerX(island.cell())),
-            "y", String.valueOf(grid.height()),
-            "z", String.valueOf(grid.centerZ(island.cell())),
-            "membros", members.isEmpty() ? msg.text("admin.nenhum-membro") : members.toString(),
+            "x", String.valueOf(island.centerX()),
+            "y", String.valueOf(island.centerY()),
+            "z", String.valueOf(island.centerZ()),
+            "time", team.isEmpty() ? msg.text("admin.nenhum-membro") : team,
+            "ajudantes", helpers.isEmpty() ? msg.text("admin.nenhum-membro") : helpers,
             "criada", created,
             "id", island.id().toString())) {
             sender.sendMessage(line);
         }
+    }
+
+    /** Names, green when online, separated by commas. */
+    private static String names(Map<UUID, String> players) {
+        StringBuilder out = new StringBuilder();
+        for (Map.Entry<UUID, String> player : players.entrySet()) {
+            if (!out.isEmpty()) {
+                out.append("§7, ");
+            }
+            out.append(Bukkit.getPlayer(player.getKey()) != null ? "§a" : "§f").append(player.getValue());
+        }
+        return out.toString();
+    }
+
+    /** The island the player owns or is in the team of, by name; {@code null} if none. */
+    @SuppressWarnings("deprecation") // Offline lookup by name: staff type names, not UUIDs.
+    private Island mainOf(String name) {
+        Player online = IslandService.onlineExact(name);
+        if (online != null) {
+            return plugin.registry().main(online.getUniqueId());
+        }
+        Island byName = plugin.registry().mainByName(name);
+        if (byName != null) {
+            return byName;
+        }
+        OfflinePlayer offline = Bukkit.getOfflinePlayer(name);
+        return offline == null ? null : plugin.registry().main(offline.getUniqueId());
     }
 
     @SuppressWarnings("deprecation") // Offline lookup by name: staff type names, not UUIDs.
@@ -167,8 +223,12 @@ public final class AdminCommand implements TabExecutor {
                 return island;
             }
         }
+        Island byTeam = plugin.registry().mainByName(name);
+        if (byTeam != null) {
+            return byTeam;
+        }
         for (Island island : plugin.registry().all()) {
-            if (island.memberByName(name) != null) {
+            if (island.helperByName(name) != null) {
                 return island;
             }
         }
@@ -189,7 +249,7 @@ public final class AdminCommand implements TabExecutor {
                 }
             }
         } else if (args.length == 2 && (args[0].equalsIgnoreCase("info") || args[0].equalsIgnoreCase("ir")
-            || args[0].equalsIgnoreCase("gerador"))) {
+            || args[0].equalsIgnoreCase("gerador") || args[0].equalsIgnoreCase("apagar"))) {
             String prefix = args[1].toLowerCase(Locale.ROOT);
             for (Player online : Bukkit.getOnlinePlayers()) {
                 if (online.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) {

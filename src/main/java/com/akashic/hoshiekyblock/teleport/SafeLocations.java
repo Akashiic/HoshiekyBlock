@@ -5,7 +5,6 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 
-import com.akashic.hoshiekyblock.grid.IslandGrid;
 import com.akashic.hoshiekyblock.island.Island;
 
 /** Finds where a player can stand on an island without falling, suffocating or burning. */
@@ -22,9 +21,8 @@ public final class SafeLocations {
      * The island's home if it is safe; else the highest safe spot nearest to the island's center; else
      * {@code null} (the island has been dug away).
      */
-    public static Location find(World world, Island island, IslandGrid grid) {
-        return find(island.home().toLocation(world), grid.centerX(island.cell()), grid.centerZ(island.cell()),
-            grid.height());
+    public static Location find(World world, Island island) {
+        return find(island.home().toLocation(world), island.centerX(), island.centerZ(), island.centerY());
     }
 
     /**
@@ -58,14 +56,14 @@ public final class SafeLocations {
      * When nothing is left to stand on: a single block of cobblestone under the island's center, and the spot on
      * top of it.
      */
-    public static Location emergencyPlatform(World world, Island island, IslandGrid grid) {
-        int cx = grid.centerX(island.cell());
-        int cz = grid.centerZ(island.cell());
-        Block floor = world.getBlockAt(cx, grid.height() - 1, cz);
+    public static Location emergencyPlatform(World world, Island island) {
+        int cx = island.centerX();
+        int cz = island.centerZ();
+        Block floor = world.getBlockAt(cx, island.centerY() - 1, cz);
         if (!floor.getType().isSolid()) {
             floor.setType(Material.COBBLESTONE);
         }
-        Location spot = new Location(world, cx + 0.5, grid.height(), cz + 0.5);
+        Location spot = new Location(world, cx + 0.5, island.centerY(), cz + 0.5);
         spot.setYaw(island.home().yaw());
         return spot;
     }

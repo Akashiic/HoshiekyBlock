@@ -12,17 +12,19 @@ mundo:
   registrar-no-multiverse: true
 
 ilhas:
-  # Altura (y) da superfície das ilhas.
+  # Altura (y) da superfície das ilhas novas.
   altura: 100
-  # Blocos entre o centro de uma ilha e o da vizinha.
+  # Blocos entre o centro de uma ilha e o da vizinha. Mudar vale para as ilhas novas (até com /hb recarregar):
+  # as que já existem ficam onde estão, e as novas são postas a essa distância de todas.
   distancia: 400
   # Até onde vai a proteção de cada ilha a partir do centro (um quadrado de 2*raio+1 de lado).
-  # Precisa caber na distância: distancia >= 2 * raio-protecao + 17.
-  # Atenção: distancia e altura ficam travadas depois que a primeira ilha é criada (dados/grade.yml).
+  # Precisa caber na distância: distancia >= 2 * raio-protecao + 17. Vale para todas as ilhas; se duas ilhas
+  # que já existem estiverem perto demais para ele, o plugin usa o maior raio que cabe (e avisa no console).
+  # Só muda ao reiniciar.
   raio-protecao: 75
   # Modelo de ilha usado na criação: um arquivo de plugins/HoshiekyBlock/modelos/ (sem o .yml).
   modelo: padrao
-  # Quantos membros uma ilha pode ter, além do dono.
+  # Quantas pessoas uma ilha pode ter além do dono: o time (/ilha time add) e os ajudantes (/ilha adicionar).
   limite-membros: 4
 
 teleporte:

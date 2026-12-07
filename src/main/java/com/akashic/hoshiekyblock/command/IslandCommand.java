@@ -1,6 +1,7 @@
 package com.akashic.hoshiekyblock.command;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -22,7 +23,7 @@ public final class IslandCommand implements TabExecutor {
     enum Sub {
         CRIAR(true, "criar", "create"),
         CASA(true, "casa", "home", "h"),
-        EQUIPE(true, "equipe", "team", "membros", "members"),
+        TIME(true, "time", "equipe", "team", "membros", "members"),
         MISSOES(true, "missoes", "missões", "desafios", "missions", "challenges"),
         VISITAR(true, "visitar", "visit", "v"),
         ADICIONAR(true, "adicionar", "add", "convidar", "invite"),
@@ -101,7 +102,7 @@ public final class IslandCommand implements TabExecutor {
                     plugin.islands().invite(player, args[1]);
                 }
             }
-            case EQUIPE -> plugin.islands().team(player, args.length >= 2 ? args[1] : null);
+            case TIME -> plugin.islands().teamCommand(player, args);
             case VISITAR -> {
                 if (args.length < 2) {
                     plugin.messages().chat(player, "geral.uso", "uso", "/ilha visitar <jogador>");
@@ -134,10 +135,19 @@ public final class IslandCommand implements TabExecutor {
             case SAIR -> plugin.islands().leave(player, args.length >= 2 ? args[1] : null);
             case DEFINIRCASA -> plugin.islands().setHome(player);
             case AJUDA -> help.show(player);
-            case ACEITAR -> plugin.islands().accept(player);
+            case ACEITAR -> plugin.islands().accept(player,
+                args.length >= 2 && args[1].equalsIgnoreCase("confirmar"));
             case RECUSAR -> plugin.islands().deny(player);
         }
         return true;
+    }
+
+    private static void addNames(List<String> out, Collection<String> names, String prefix) {
+        for (String name : names) {
+            if (name.toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                out.add(name);
+            }
+        }
     }
 
     @Override
@@ -155,31 +165,55 @@ public final class IslandCommand implements TabExecutor {
             }
             return out;
         }
+        if (args.length == 3 && Sub.of(args[0]) == Sub.TIME) {
+            String action = args[1].toLowerCase(Locale.ROOT);
+            String prefix = args[2].toLowerCase(Locale.ROOT);
+            Island owned = plugin.registry().owned(player.getUniqueId());
+            if (owned == null) {
+                return out;
+            }
+            if (action.equals("add") || action.equals("adicionar") || action.equals("convidar")) {
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    if (!online.equals(player) && player.canSee(online) && !owned.inTeam(online.getUniqueId())
+                        && online.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                        out.add(online.getName());
+                    }
+                }
+            } else if (action.equals("remover") || action.equals("expulsar")) {
+                addNames(out, owned.team().values(), prefix);
+            }
+            return out;
+        }
         if (args.length == 2) {
             Sub sub = Sub.of(args[0]);
             String prefix = args[1].toLowerCase(Locale.ROOT);
             UUID id = player.getUniqueId();
-            Island island = plugin.registry().owned(id);
-            if (sub == Sub.ADICIONAR && island != null) {
+            Island main = plugin.registry().main(id);
+            Island owned = plugin.registry().owned(id);
+            if (sub == Sub.ADICIONAR && main != null) {
                 for (Player online : Bukkit.getOnlinePlayers()) {
                     if (!online.equals(player) && player.canSee(online)
                         && online.getName().toLowerCase(Locale.ROOT).startsWith(prefix)
-                        && !island.isTeam(online.getUniqueId())) {
+                        && !main.canBuild(online.getUniqueId())) {
                         out.add(online.getName());
+                    }
+                }
+            } else if (sub == Sub.TIME) {
+                for (String action : List.of("add", "remover", "lista")) {
+                    if (action.startsWith(prefix) && (owned != null || action.equals("lista"))) {
+                        out.add(action);
                     }
                 }
             } else if (sub == Sub.VISITAR) {
                 for (Player online : Bukkit.getOnlinePlayers()) {
-                    Island theirs = plugin.registry().owned(online.getUniqueId());
+                    Island theirs = plugin.registry().main(online.getUniqueId());
                     if (!online.equals(player) && player.canSee(online) && theirs != null
                         && online.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) {
                         out.add(online.getName());
                     }
                 }
-            } else if (sub == Sub.CASA || sub == Sub.SAIR || sub == Sub.EQUIPE) {
-                List<Island> islands = sub == Sub.SAIR ? plugin.registry().memberships(id)
-                    : plugin.registry().islandsOf(id);
-                for (Island each : islands) {
+            } else if (sub == Sub.CASA || sub == Sub.SAIR) {
+                for (Island each : plugin.registry().islandsOf(id)) {
                     if (each.ownerName().toLowerCase(Locale.ROOT).startsWith(prefix)) {
                         out.add(each.ownerName());
                     }
@@ -196,12 +230,13 @@ public final class IslandCommand implements TabExecutor {
                         }
                     }
                 }
-            } else if ((sub == Sub.REMOVER || sub == Sub.TRANSFERIR) && island != null) {
-                for (UUID member : island.members().keySet()) {
-                    String name = island.nameOf(member);
-                    if (name.toLowerCase(Locale.ROOT).startsWith(prefix)) {
-                        out.add(name);
-                    }
+            } else if (sub == Sub.REMOVER && main != null) {
+                addNames(out, main.helpers().values(), prefix);
+            } else if (sub == Sub.TRANSFERIR && owned != null) {
+                addNames(out, owned.team().values(), prefix);
+            } else if (sub == Sub.ACEITAR) {
+                if ("confirmar".startsWith(prefix)) {
+                    out.add("confirmar");
                 }
             }
         }

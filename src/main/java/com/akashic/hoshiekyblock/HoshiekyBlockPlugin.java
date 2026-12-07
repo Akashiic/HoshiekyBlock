@@ -10,11 +10,14 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.logging.Level;
+import java.util.stream.Stream;
 
 import org.bukkit.World;
 import org.bukkit.block.Biome;
@@ -38,11 +41,12 @@ import com.akashic.hoshiekyblock.fx.Holograms;
 import com.akashic.hoshiekyblock.fx.Hud;
 import com.akashic.hoshiekyblock.fx.Particles;
 import com.akashic.hoshiekyblock.fx.Sounds;
-import com.akashic.hoshiekyblock.grid.GridLock;
 import com.akashic.hoshiekyblock.grid.IslandGrid;
 import com.akashic.hoshiekyblock.invite.InviteManager;
 import com.akashic.hoshiekyblock.island.DimensionService;
 import com.akashic.hoshiekyblock.island.Island;
+import com.akashic.hoshiekyblock.island.IslandCodec;
+import com.akashic.hoshiekyblock.island.IslandEraser;
 import com.akashic.hoshiekyblock.island.IslandRegistry;
 import com.akashic.hoshiekyblock.island.IslandService;
 import com.akashic.hoshiekyblock.island.IslandStorage;
@@ -80,6 +84,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
     private IslandWorld islandWorld;
     private IslandRegistry registry;
     private IslandStorage storage;
+    private IslandEraser eraser;
     private TeleportService teleports;
     private InviteManager invites;
     private IslandService islands;
@@ -125,7 +130,8 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         Path data = getDataFolder().toPath();
         registry = new IslandRegistry();
         storage = new IslandStorage(data.resolve("dados").resolve("ilhas"), getLogger());
-        for (Island island : storage.loadAll()) {
+        IslandStorage.Loaded loaded = storage.loadAll(legacyGrid(data.resolve("dados").resolve("grade.yml")));
+        for (Island island : loaded.islands()) {
             try {
                 registry.add(island);
             } catch (IllegalStateException e) {
@@ -133,13 +139,25 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
                     + e.getMessage());
             }
         }
-
-        IslandGrid configured = new IslandGrid(settings.islandSpacing(), settings.protectionRadius(),
-            settings.islandHeight());
-        GridLock.Result lock = GridLock.resolve(data.resolve("dados").resolve("grade.yml"), configured,
-            registry.size() > 0);
-        grid = lock.grid();
-        problems.addAll(lock.warnings());
+        if (!loaded.upgraded().isEmpty()) {
+            int promoted = promoteOldMembers(loaded.upgraded());
+            for (IslandCodec.Decoded decoded : loaded.upgraded()) {
+                if (registry.byId(decoded.island().id()) != null) {
+                    storage.save(decoded.island());
+                }
+            }
+            getLogger().info(loaded.upgraded().size() + " ilha(s) passaram para o formato novo (centro gravado em cada"
+                + " ilha; a distância nova vale para as próximas)" + (promoted > 0 ? "; " + promoted
+                + " membro(s) entraram no time da ilha em que estavam" : "") + ".");
+        }
+        List<Island> unfinished = new ArrayList<>();
+        for (IslandStorage.Deleted deleted : storage.loadDeleted()) {
+            registry.reserveIndex(deleted.island().index());
+            if (!deleted.cleared()) {
+                unfinished.add(deleted.island());
+            }
+        }
+        grid = layout(settings, problems);
 
         islandWorld = new IslandWorld(this, settings.worldName(), settings.biome(), grid.height());
         islandWorld.load(grid.height());
@@ -162,6 +180,13 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         visits = new VisitService(this);
         missions = new MissionService(this);
         dimensions = new DimensionService(this);
+        eraser = new IslandEraser(this);
+        for (Island island : unfinished) {
+            eraser.erase(island);
+        }
+        if (!unfinished.isEmpty()) {
+            getLogger().info("Continuando a apagar " + unfinished.size() + " ilha(s).");
+        }
 
         register("ilha", new IslandCommand(this));
         register("hoshiekyblock", new AdminCommand(this));
@@ -202,6 +227,64 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
                 .toList()) + (dimensionWorlds.containsKey(Dimension.END) && !EndPortals.available()
                 ? " (aviso: este servidor apaga portais do End fora do mundo principal)" : "") + ".");
         }
+    }
+
+    /**
+     * The grid format-1 island files were laid on: what {@code dados/grade.yml} kept (0.2.0 and older wrote it),
+     * else the config.
+     */
+    private IslandCodec.Legacy legacyGrid(Path file) {
+        if (Files.isRegularFile(file)) {
+            YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file.toFile());
+            if (yaml.getInt("distancia") > 0) {
+                return new IslandCodec.Legacy(yaml.getInt("distancia"), yaml.getInt("altura", settings.islandHeight()));
+            }
+        }
+        return new IslandCodec.Legacy(settings.islandSpacing(), settings.islandHeight());
+    }
+
+    /**
+     * Members of 0.2.0 islands became helpers. One who belonged to a single island and owns none was clearly playing
+     * there: they join its team, as before (missions were shared).
+     */
+    private int promoteOldMembers(List<IslandCodec.Decoded> upgraded) {
+        Map<UUID, Integer> count = new HashMap<>();
+        for (IslandCodec.Decoded decoded : upgraded) {
+            for (UUID member : decoded.oldMembers()) {
+                count.merge(member, 1, Integer::sum);
+            }
+        }
+        int promoted = 0;
+        for (IslandCodec.Decoded decoded : upgraded) {
+            Island island = decoded.island();
+            if (registry.byId(island.id()) == null) {
+                continue;
+            }
+            for (UUID member : decoded.oldMembers()) {
+                if (count.get(member) == 1 && registry.main(member) == null) {
+                    registry.addTeam(island, member, island.nameOf(member));
+                    promoted++;
+                }
+            }
+        }
+        return promoted;
+    }
+
+    /**
+     * The layout for new islands, from the config. The protection radius is shared by every island, so it is cut
+     * down (with a warning) if existing islands are too close together for it.
+     */
+    private IslandGrid layout(Settings settings, List<String> problems) {
+        int radius = settings.protectionRadius();
+        int need = 2 * radius + 1 + IslandGrid.MIN_GAP;
+        int closest = registry.closestPair(need);
+        if (closest < need) {
+            int fit = Math.max(IslandGrid.MIN_RADIUS, (closest - 1 - IslandGrid.MIN_GAP) / 2);
+            problems.add("ilhas.raio-protecao=" + radius + " não cabe entre ilhas que já existem (há ilhas a "
+                + closest + " blocos uma da outra); usando " + fit + ".");
+            radius = fit;
+        }
+        return new IslandGrid(settings.islandSpacing(), radius, settings.islandHeight());
     }
 
     /** The model of each dimension that is on; a broken or missing one falls back to the one in the jar. */
@@ -258,6 +341,9 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         if (dimensions != null) {
             dimensions.shutdown();
         }
+        if (eraser != null) {
+            eraser.shutdown();
+        }
         if (islands != null) {
             islands.shutdown();
         }
@@ -281,9 +367,18 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         upgradeFiles();
         reloadConfig();
         Settings fresh = readSettings(problems);
-        if (!fresh.worldName().equals(settings.worldName()) || fresh.islandSpacing() != grid.spacing()
-            || fresh.islandHeight() != grid.height() || fresh.protectionRadius() != grid.radius()) {
-            problems.add("mundo.nome e a grade (ilhas.distancia, raio-protecao, altura) só mudam ao reiniciar.");
+        if (!fresh.worldName().equals(settings.worldName())) {
+            problems.add("mundo.nome só muda ao reiniciar.");
+        }
+        IslandGrid fresher = layout(fresh, problems);
+        if (fresher.radius() != grid.radius()) {
+            problems.add("ilhas.raio-protecao só muda ao reiniciar.");
+        }
+        // Spacing and height only place new islands: they apply now.
+        try {
+            grid = new IslandGrid(fresher.spacing(), grid.radius(), fresher.height());
+        } catch (IllegalArgumentException e) {
+            problems.add(e.getMessage() + " (mantendo a distância " + grid.spacing() + ")");
         }
         for (Dimension dimension : Dimension.values()) {
             if (fresh.dimensions().of(dimension).enabled() != dimensionWorlds.containsKey(dimension)) {
@@ -435,8 +530,11 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         try {
             String current = Files.readString(path, StandardCharsets.UTF_8);
             String jar = jarText(name);
-            ConfigUpgrade.Result result = ConfigUpgrade.merge(jar, current, opaque, oldDefaults);
-            if (!result.changed()) {
+            ConfigUpgrade.Result result = ConfigUpgrade.merge(jar, current, opaque, oldDefaults,
+                oldJarTexts(name.replace(".yml", "")));
+            // Same options, but the jar explains them differently now (comments): refresh the explanations too.
+            boolean onlyComments = !result.changed() && !result.text().strip().equals(current.strip());
+            if (!result.changed() && !onlyComments) {
                 return;
             }
             // Never write a file that lost something: every value the owner had must read the same.
@@ -445,7 +543,8 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
             YamlConfiguration after = new YamlConfiguration();
             after.loadFromString(result.text());
             for (String key : before.getKeys(true)) {
-                boolean replaced = result.added().stream().anyMatch(a -> key.equals(a) || key.startsWith(a + "."));
+                boolean replaced = Stream.concat(result.added().stream(), result.updated().stream())
+                    .anyMatch(a -> key.equals(a) || key.startsWith(a + "."));
                 if (!before.isConfigurationSection(key) && !replaced && !Objects.equals(before.get(key), after.get(key))) {
                     getLogger().warning(name + ": não consegui atualizar sozinho para o formato novo (a opção '" + key
                         + "' mudaria). Compare com o " + name + " do jar e acrescente as opções novas: "
@@ -460,15 +559,38 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
             Path temp = path.resolveSibling(name + ".novo");
             Files.writeString(temp, result.text(), StandardCharsets.UTF_8);
             Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            if (onlyComments) {
+                getLogger().info(name + ": explicações (comentários) atualizadas para esta versão; nenhuma configuração"
+                    + " mudou. O arquivo anterior está em antigos/" + old.getFileName() + ".");
+                return;
+            }
             List<String> added = result.added();
-            String what = String.join(", ", added.subList(0, Math.min(6, added.size())))
-                + (added.size() > 6 ? " e mais " + (added.size() - 6) : "");
-            getLogger().info(name + " atualizado para o formato desta versão (novo: " + what
-                + "); suas configurações foram mantidas e o arquivo anterior está em antigos/" + old.getFileName() + ".");
+            String what = (added.isEmpty() ? "" : "novo: " + summary(added))
+                + (added.isEmpty() || result.updated().isEmpty() ? "" : "; ")
+                + (result.updated().isEmpty() ? "" : "padrão novo, onde você não tinha mudado: "
+                + summary(result.updated()));
+            getLogger().info(name + " atualizado para esta versão (" + what + "); o que você tinha mudado foi"
+                + " mantido e o arquivo anterior está em antigos/" + old.getFileName() + ".");
         } catch (IOException | InvalidConfigurationException | RuntimeException e) {
             getLogger().log(Level.WARNING, name + ": não foi possível atualizar para o formato novo; o arquivo ficou"
                 + " como estava.", e);
         }
+    }
+
+    private static String summary(List<String> keys) {
+        return String.join(", ", keys.subList(0, Math.min(6, keys.size())))
+            + (keys.size() > 6 ? " e mais " + (keys.size() - 6) : "");
+    }
+
+    /** The copies of {@code name}.yml older jars shipped ({@code padroes-antigos/indice.txt}). */
+    private List<String> oldJarTexts(String name) {
+        List<String> texts = new ArrayList<>();
+        for (String line : jarText("padroes-antigos/indice.txt").split("\n")) {
+            if (line.trim().startsWith(name + "/")) {
+                texts.add(jarText("padroes-antigos/" + line.trim()));
+            }
+        }
+        return texts;
     }
 
     private String jarText(String resource) {
@@ -543,6 +665,10 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
 
     public IslandRegistry registry() {
         return registry;
+    }
+
+    public IslandEraser eraser() {
+        return eraser;
     }
 
     public IslandStorage storage() {

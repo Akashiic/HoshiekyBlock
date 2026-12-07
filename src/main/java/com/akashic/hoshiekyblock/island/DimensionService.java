@@ -15,7 +15,6 @@ import com.akashic.hoshiekyblock.HoshiekyBlockPlugin;
 import com.akashic.hoshiekyblock.blueprint.Blueprint;
 import com.akashic.hoshiekyblock.config.Messages;
 import com.akashic.hoshiekyblock.config.Settings;
-import com.akashic.hoshiekyblock.grid.IslandGrid;
 import com.akashic.hoshiekyblock.mission.MissionBook;
 import com.akashic.hoshiekyblock.teleport.SafeLocations;
 import com.akashic.hoshiekyblock.world.Dimension;
@@ -103,9 +102,9 @@ public final class DimensionService {
 
     private void build(Player player, Island island, Dimension dimension) {
         World world = plugin.dimensionWorld(dimension).world();
-        IslandGrid grid = plugin.grid();
-        int cx = grid.centerX(island.cell());
-        int cz = grid.centerZ(island.cell());
+        int cx = island.centerX();
+        int cz = island.centerZ();
+        int y = island.centerY();
         island.markBuilt(dimension); // saved when the build completes; a stop halfway completes it at once
         msg().chat(player, "dimensoes.criando", "dimensao", nameOf(dimension));
         plugin.effects().creationStarted(player);
@@ -113,7 +112,7 @@ public final class DimensionService {
         UUID playerId = player.getUniqueId();
         CreationSequence[] holder = new CreationSequence[1];
         CreationSequence sequence = new CreationSequence(plugin, island, player, plugin.dimensionBlueprint(dimension),
-            world, cx, grid.height(), cz, plugin.settings().creationTicks(), "dimensoes.estagio." + dimension.key(),
+            world, cx, y, cz, plugin.settings().creationTicks(), "dimensoes.estagio." + dimension.key(),
             msg().text("dimensoes.bossbar-pronta", "dimensao", nameOf(dimension)), () -> {
                 EnumMap<Dimension, CreationSequence> forIsland = building.get(islandId);
                 if (forIsland != null) {
@@ -127,7 +126,7 @@ public final class DimensionService {
                 }
                 plugin.getServer().getScheduler().runTaskLater(plugin, holder[0].bar()::close, 40);
                 plugin.getLogger().info("Ilha #" + island.index() + " de " + island.ownerName() + ": "
-                    + dimension.key() + " construído em (" + cx + ", " + grid.height() + ", " + cz + ").");
+                    + dimension.key() + " construído em (" + cx + ", " + y + ", " + cz + ").");
                 Player online = Bukkit.getPlayer(playerId);
                 if (online != null && !online.isDead() && plugin.registry().byId(islandId) == island) {
                     arrive(online, island, dimension, homeIn(island, dimension));
@@ -146,7 +145,7 @@ public final class DimensionService {
             return;
         }
         plugin.effects().dimensionArrived(player, dimension);
-        boolean own = island.isTeam(player.getUniqueId());
+        boolean own = island.canBuild(player.getUniqueId());
         String subtitle = dimension == null
             ? own ? msg().text("dimensoes.volta-propria") : msg().text("dimensoes.volta", "dono", island.ownerName())
             : own ? msg().text("dimensoes.subtitulo-propria")
@@ -159,16 +158,20 @@ public final class DimensionService {
     public Location homeIn(Island island, Dimension dimension) {
         IslandWorld islandWorld = plugin.dimensionWorld(dimension);
         World world = islandWorld.world();
-        IslandGrid grid = plugin.grid();
-        int cx = grid.centerX(island.cell());
-        int cz = grid.centerZ(island.cell());
-        int y = grid.height();
+        int cx = island.centerX();
+        int cz = island.centerZ();
+        int y = island.centerY();
         Blueprint source = plugin.dimensionBlueprint(dimension).source();
         Location home = source.home()
             .map(h -> new Location(world, cx + h.dx() + 0.5, y + h.dy(), cz + h.dz() + 0.5, source.homeYaw(), 0f))
             .orElse(new Location(world, cx + 0.5, y + 1, cz + 0.5, source.homeYaw(), 0f));
         Location safe = SafeLocations.find(home, cx, cz, y);
-        return safe != null ? safe : SafeLocations.emergencyPlatform(world, island, grid);
+        return safe != null ? safe : SafeLocations.emergencyPlatform(world, island);
+    }
+
+    /** Whether a piece of the island is being built right now. */
+    public boolean isBuilding(UUID islandId) {
+        return building.containsKey(islandId);
     }
 
     /** Completes every build still running (the plugin is stopping). */

@@ -103,6 +103,58 @@ class ConfigUpgradeTest {
     }
 
     @Test
+    void newExplanationsReplaceTheOldOnes() throws Exception {
+        String jar = resource("config.yml");
+        String old = jar.replace("  distancia: 400", "  distancia: 800")
+            .replace("# Blocos entre o centro de uma ilha e o da vizinha. Mudar vale para as ilhas novas",
+                "# Blocos entre o centro de uma ilha e o da vizinha. Fica travada");
+        ConfigUpgrade.Result result = ConfigUpgrade.merge(jar, old, OPAQUE);
+        assertFalse(result.changed(), "no option is new");
+        assertTrue(!result.text().strip().equals(old.strip()), "but the text is, so the plugin writes it");
+        assertTrue(result.text().contains("Mudar vale para as ilhas novas"));
+        assertEquals(800, yaml(result.text()).getInt("ilhas.distancia"));
+    }
+
+    private static java.util.List<String> oldJars(String name) throws IOException {
+        java.util.List<String> texts = new java.util.ArrayList<>();
+        for (String line : resource("padroes-antigos/indice.txt").split("\n")) {
+            if (line.startsWith(name + "/")) {
+                texts.add(resource("padroes-antigos/" + line.trim()));
+            }
+        }
+        return texts;
+    }
+
+    @Test
+    void textsTheOwnerNeverChangedTakeTheNewDefault() throws Exception {
+        String jar = resource("mensagens.yml");
+        String old = resource("antigos/mensagens-d70d48c.yml")
+            .replace("visitar:\n  sem-ilha: \"&f{jogador} &7não tem uma ilha.\"",
+                "visitar:\n  sem-ilha: \"&f{jogador} &7não tem ilha nenhuma!\"");
+        ConfigUpgrade.Result result = ConfigUpgrade.merge(jar, old, Set.of(), java.util.Map.of(), oldJars("mensagens"));
+        YamlConfiguration merged = yaml(result.text());
+        YamlConfiguration jarYaml = yaml(jar);
+        assertEquals(jarYaml.getString("convite.aceito"), merged.getString("convite.aceito"), "untouched: new text");
+        assertEquals(jarYaml.getString("equipe.titulo"), merged.getString("equipe.titulo"));
+        assertTrue(result.updated().contains("convite.aceito"), result.updated().toString());
+        assertEquals("&f{jogador} &7não tem ilha nenhuma!", merged.getString("visitar.sem-ilha"), "the owner's own");
+        // Already up to date: nothing more to do.
+        assertFalse(ConfigUpgrade.merge(jar, result.text(), Set.of(), java.util.Map.of(), oldJars("mensagens"))
+            .changed());
+    }
+
+    @Test
+    void theCurrentFilesAreListedAsOld() throws Exception {
+        // Each released copy must be in padroes-antigos once it changes; the jar's current copy is never listed.
+        for (String name : new String[] {"config", "mensagens"}) {
+            String jar = resource(name + ".yml");
+            for (String old : oldJars(name)) {
+                assertFalse(old.equals(jar), name + ": the current file is in padroes-antigos");
+            }
+        }
+    }
+
+    @Test
     void anUpToDateFileIsLeftAlone() throws Exception {
         for (String name : new String[] {"config.yml", "mensagens.yml"}) {
             String jar = resource(name);

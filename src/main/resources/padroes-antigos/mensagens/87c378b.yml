@@ -1,0 +1,180 @@
+# ╔══════════════════════════════════════════════════════════════╗
+# ║                HoshiekyBlock — mensagens                      ║
+# ╚══════════════════════════════════════════════════════════════╝
+# Cores com & (&a verde, &b azul-céu, &f branco, &7 cinza, &8 cinza escuro, &c vermelho, &d rosa, &e amarelo,
+# &l negrito, &o itálico, &m riscado, &r normal). Os {marcadores} são trocados pelo plugin.
+# Uma mensagem vazia ("") não é enviada. /hoshiekyblock recarregar aplica as mudanças.
+
+prefixo: "&b&l✦ &8│ &7"
+
+geral:
+  so-jogadores: "Este comando é só para jogadores."
+  sem-permissao: "&cVocê não tem permissão para isso."
+  subcomando-desconhecido: "&7Não conheço &f{subcomando}&7. Veja tudo com &b/ilha&7."
+  uso: "&7Use: &f{uso}"
+  sem-ilha: "&7Você ainda não tem uma ilha."
+  botao-criar: "&a&l[ ✦ CRIAR MINHA ILHA ]"
+  dica-criar: "&7Clique para criar sua ilha no céu"
+  jogador-offline: "&f{jogador} &7não está online."
+
+criar:
+  ja-tem: "&7Você já tem uma ilha! Vá até ela com &b/ilha casa&7."
+  ja-membro: "&7Você já faz parte da ilha de &f{dono}&7. Saia dela com &b/ilha sair &7para criar a sua."
+  iniciando: "&7Preparando um pedaço do céu só seu&8..."
+  titulo: "&b✦ &fCriando sua ilha &b✦"
+  subtitulo: "&7a terra está se erguendo..."
+  titulo-pronta: "&a&lBem-vindo!"
+  subtitulo-pronta: "&fEsta ilha é sua, &b{jogador}"
+  pronta:
+    - "&8&m                                                                            "
+    - ""
+    - "  &a&l✔ &fSua ilha está pronta!"
+    - ""
+    - "  &7Embaixo da árvore há um &fbaú &7com o que você"
+    - "  &7precisa para começar. Cuidado com a beirada!"
+    - ""
+    - "  &b➜ &f/ilha casa &8- &7voltar para cá quando quiser"
+    - "  &b➜ &f/ilha adicionar &8- &7chamar amigos para a equipe"
+    - ""
+    - "&8&m                                                                            "
+  pronta-renascer: "&a✔ &fSua ilha está pronta! &7Você vai renascer nela."
+  botao-ajuda: "  &b&l[ ? VER TODOS OS COMANDOS ]"
+  dica-ajuda: "&7Clique para ver o painel da ilha"
+
+bossbar:
+  criando: "&b✦ &f{estagio} &8• &b{porcentagem}%"
+  estagio:
+    terreno: "Erguendo a rocha"
+    superficie: "Cobrindo de grama"
+    natureza: "Plantando a árvore"
+  ilha-pronta: "&a✔ &fIlha pronta! &7Abrindo o caminho..."
+  teleportando: "&d✦ &fTeleportando em &d{segundos}s &8• &7fique parado"
+  teleporte-chegou: "&a✔ &fBem-vindo de volta!"
+  teleporte-cancelado: "&c✖ &fTeleporte cancelado"
+
+casa:
+  criando: "&7Sua ilha ainda está sendo criada, só um instante..."
+  teleportando: "&7Indo para a sua ilha em &f{segundos}s&7. &8Não se mova!"
+  chegou-dono: "&b✦ &fBem-vindo de volta à sua ilha &b✦"
+  chegou-membro: "&b✦ &fBem-vindo à ilha de &b{dono} &b✦"
+  definir-so-dono: "&7Só o dono da ilha pode mudar o ponto de chegada."
+  fora-da-ilha: "&7Fique dentro da sua ilha para definir o ponto de chegada."
+  local-inseguro: "&7Aqui não é seguro: precisa de chão firme e espaço para ficar de pé."
+  definida: "&a✔ &fPonto de chegada da ilha definido aqui!"
+
+teleporte:
+  nao-se-mova: "&d✦ &fConcentrando... &7não se mova"
+  cancelado-movimento: "&c✖ &fVocê se moveu: teleporte cancelado"
+  cancelado-dano: "&c✖ &fVocê levou dano: teleporte cancelado"
+  sem-destino: "&cNão foi possível encontrar a sua ilha."
+  bloqueado: "&cO teleporte foi impedido (por outro plugin ou porque você não está vivo). Tente &f/ilha casa&c."
+
+convite:
+  so-dono: "&7Só o dono (&f{dono}&7) pode chamar novos membros."
+  voce-mesmo: "&7Você não pode convidar a si mesmo."
+  ja-membro: "&f{jogador} &7já faz parte da sua ilha."
+  tem-ilha: "&f{jogador} &7já tem uma ilha ou faz parte de outra."
+  ja-convidado: "&f{jogador} &7já tem um convite seu esperando resposta."
+  equipe-cheia: "&7Sua equipe está cheia (&f{limite} &7membros, contando convites pendentes)."
+  enviado: "&a✔ &fConvite enviado para &b{jogador}&f. &7O convite vale por {segundos}s."
+  recebido:
+    - "&8&m                                                                            "
+    - ""
+    - "  &d&l✉ CONVITE DE ILHA"
+    - ""
+    - "  &b{dono} &fte chamou para a equipe da ilha!"
+    - "  &7Você tem {segundos} segundos para responder."
+    - ""
+  botao-aceitar: "&a&l[ ✔ ACEITAR ]"
+  dica-aceitar: "&7Clique para entrar na ilha de &f{dono}"
+  botao-recusar: "&c&l[ ✖ RECUSAR ]"
+  dica-recusar: "&7Clique para recusar o convite"
+  titulo: "&d✉ &fConvite de ilha"
+  subtitulo: "&b{dono} &7quer você na equipe"
+  expirou-dono: "&7O convite para &f{jogador} &7expirou."
+  expirou: "&7O convite de &f{dono} &7expirou."
+  nenhum: "&7Você não tem nenhum convite pendente."
+  voce-tem-ilha: "&7Você já está em uma ilha; saia dela antes de aceitar outro convite."
+  equipe-cheia-aceitar: "&7A equipe de &f{dono} &7encheu antes de você aceitar."
+  aceito: "&a✔ &fAgora você faz parte da ilha de &b{dono}&f!"
+  botao-ir: "&b&l[ ➜ IR PARA A ILHA ]"
+  dica-ir: "&7Clique para ir até a ilha"
+  titulo-bem-vindo: "&a✔ Bem-vindo à equipe!"
+  subtitulo-bem-vindo: "&filha de &b{dono}"
+  recusado-voce: "&7Você recusou o convite de &f{dono}&7."
+  recusado-dono: "&f{jogador} &7recusou o seu convite."
+
+equipe:
+  entrou: "&a✦ &f{jogador} &7entrou na equipe da ilha!"
+  removido: "&7✦ &f{jogador} &7foi removido da ilha."
+  saiu: "&7✦ &f{jogador} &7saiu da ilha."
+
+remover:
+  so-dono: "&7Só o dono (&f{dono}&7) pode remover membros."
+  voce-mesmo: "&7Você é o dono: não pode se remover da própria ilha."
+  nao-membro: "&f{jogador} &7não faz parte da sua ilha."
+  removido: "&a✔ &f{jogador} &7foi removido da sua ilha."
+  voce-foi-removido: "&7Você foi removido da ilha de &f{dono}&7."
+  titulo: "&c✖ &fVocê foi removido"
+  subtitulo: "&7da ilha de &f{dono}"
+
+sair:
+  dono: "&7Você é o dono da ilha: ela é sua para sempre!"
+  confirmar: "&eTem certeza que quer sair da ilha de &f{dono}&e? &7Digite &f/ilha sair &7de novo em 10s."
+  botao-confirmar: "&c&l[ SIM, QUERO SAIR ]"
+  dica-confirmar: "&7Clique para confirmar a saída"
+  saiu: "&7Você saiu da ilha de &f{dono}&7."
+
+protecao:
+  fora-de-ilha: "&c✖ &7Aqui não pertence a nenhuma ilha"
+  ilha-alheia: "&c✖ &7Esta é a ilha de &f{dono}"
+
+ilha:
+  entrou-propria: "&a✦ &fVocê está na sua ilha"
+  entrou: "&b✦ &7Você entrou na ilha de &f{dono}"
+  saiu: "&8✦ &7Você saiu da ilha de &f{dono}"
+
+ajuda:
+  linha: "&8&m                                                                            "
+  cabecalho:
+    - "&b&l✦ &f&lHOSHIEKY&a&lBLOCK &b&l✦"
+    - "&7seu pedacinho do céu"
+  status-sem-ilha: "&7Você ainda não tem uma ilha &8• &aclique em criar!"
+  status-dono: "&fSua ilha &8• &7membros: &b{membros}&8/&b{limite}"
+  status-membro: "&fMembro da ilha de &b{dono}"
+  comando:
+    criar: "  &b➜ &f/ilha criar &8- &7Crie sua ilha no céu"
+    casa: "  &b➜ &f/ilha casa &8- &7Volte para a sua ilha"
+    adicionar: "  &b➜ &f/ilha adicionar &8<jogador> &8- &7Convide um amigo"
+    remover: "  &b➜ &f/ilha remover &8<jogador> &8- &7Tire alguém da equipe"
+    sair: "  &b➜ &f/ilha sair &8- &7Saia da ilha em que você é membro"
+    definircasa: "  &b➜ &f/ilha definircasa &8- &7Mude o ponto de chegada"
+  dica:
+    criar: "&fCria a sua ilha&7: um pedaço de terra no céu,\n&7com uma árvore e um baú para começar."
+    casa: "&fLeva você até a sua ilha&7.\n&7Fique parado alguns segundos."
+    adicionar: "&fConvida um jogador online&7 para a equipe.\n&7Ele recebe botões para aceitar ou recusar."
+    remover: "&fRemove um membro&7 da sua ilha.\n&7Só o dono pode usar."
+    sair: "&fSai da ilha&7 em que você é membro.\n&7Pede confirmação."
+    definircasa: "&fMuda o ponto de chegada&7 da ilha\n&7para onde você está agora."
+  rodape: "&8passe o mouse para detalhes &7• &8clique para usar"
+
+admin:
+  recarregado: "&a✔ &fHoshiekyBlock recarregado."
+  sem-ilha: "&f{jogador} &7não tem ilha."
+  teleportado: "&7Você está na ilha de &f{dono}&7."
+  nenhum-membro: "&8nenhum"
+  status:
+    - "&8&m                                                                            "
+    - "  &b&l✦ &f&lHoshiekyBlock &7v{versao}"
+    - "  &7Ilhas: &f{ilhas}  &8│  &7Mundo: &f{mundo}"
+    - "  &7Modelo: &f{modelo}  &8│  &7Grade: &f{distancia} &8/ &7raio &f{raio} &8/ &7y &f{altura}"
+    - "  &7Partículas: &f{particulas}  &8│  &7HUD: &f{hud}"
+    - "&8&m                                                                            "
+  info:
+    - "&8&m                                                                            "
+    - "  &b&l✦ &fIlha de &b{dono} &8(#{indice})"
+    - "  &7Centro: &f{x}&7, &f{y}&7, &f{z}"
+    - "  &7Membros: {membros}"
+    - "  &7Criada em: &f{criada}"
+    - "  &8{id}"
+    - "&8&m                                                                            "

@@ -2,9 +2,12 @@ package com.akashic.hoshiekyblock.invite;
 
 import java.util.UUID;
 
-/** An invitation to join an island's team, waiting for the target's answer. */
+/**
+ * An invitation waiting for the target's answer: to help on an island ({@code /ilha adicionar}) or, with
+ * {@code team}, to join its team ({@code /ilha time add}).
+ */
 public record Invite(UUID islandId, UUID inviter, String inviterName, UUID target, String targetName,
-    long expiresAtMillis) {
+    long expiresAtMillis, boolean team) {
 
     public boolean expired(long nowMillis) {
         return nowMillis >= expiresAtMillis;
