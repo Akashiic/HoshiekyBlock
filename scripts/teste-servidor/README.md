@@ -14,6 +14,7 @@ arquivos do mundo e confere se as ilhas ficaram idênticas ao modelo.
 | `gerador.js` | (Hoshi com ilha.) OP e no criativo, monta com o WorldEdit uma calha de pedregulho ao lado da ilha, quebra o bloco gerado `VEZES` vezes (padrão 100) em cada nível de `NIVEIS` (padrão `1,2,4`) e mostra quantos minérios saíram. |
 | `bossbar.js` | Cria a ilha e usa `/ilha casa`, e confere que o último pacote de cada boss bar é a remoção (nenhuma barra fica presa na tela). |
 | `time.js` | (Hoshi com ilha, Amigo sem; variáveis `FIFO` e `CONFIG`.) A ilha nova respeita a `distancia`; ajudante continua com a ilha dele; convite para o time avisa e pede confirmação, a ilha do Amigo vai para `dados/apagadas` e os blocos somem; no time não cria ilha nem chama gente; o dono tira do time; sair sozinho apaga a ilha; `/hb apagar` pede confirmação. |
+| `progresso.js` | (Com o MirrorProgress; Amigo sem ilha; `FIFO` e `CONFIG`.) Completa uma missão, junta 20 de 64 pedregulhos, vai ao mundo principal (inventário trocado) e volta por `/ilha casa` e por `/mvtp`: a missão feita e os 20/64 continuam. |
 | `fml.js` | O aperto de mão FML (Forge 1.7.10, protocolo 2) que um servidor Forge exige do cliente. |
 | `verificar-ilhas.py` | Compara bloco a bloco (id e data) as ilhas gravadas com o modelo, e conta os itens do baú. Conhece os blocos do modelo padrão; para outros, acrescente o id em `IDS`. |
 | `region.py` | Leitor mínimo de arquivos `.mca` (Anvil), sem dependências. |

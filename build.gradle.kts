@@ -3,13 +3,17 @@ plugins {
 }
 
 group = "com.akashic"
-version = providers.gradleProperty("pluginVersion").getOrElse("0.3.0")
+version = providers.gradleProperty("pluginVersion").getOrElse("0.3.1")
 
 repositories {
     mavenCentral()
     // Multiverse-Core 2.5 (the server's version): only its API is compiled against, it is not bundled.
     maven("https://repo.onarandombox.com/content/groups/public/") {
         mavenContent { includeGroup("com.onarandombox.multiversecore") }
+    }
+    // PlaceholderAPI 2.11.6 (the server's version): optional, only its API is compiled against.
+    maven("https://repo.extendedclip.com/releases/") {
+        mavenContent { includeGroup("me.clip") }
     }
 }
 
@@ -29,6 +33,8 @@ dependencies {
     compileOnly(files("libs/kunftig-api-0.1.0-dev-8349814.jar"))
 
     compileOnly("com.onarandombox.multiversecore:Multiverse-Core:2.5") { isTransitive = false }
+    compileOnly("me.clip:placeholderapi:2.11.6") { isTransitive = false }
+    compileOnly("org.jetbrains:annotations:24.1.0") // only so -Werror does not trip on its annotations
 
     testImplementation(files("libs/crucible-api-1.7.10-staging-67b53034.jar"))
     testImplementation("com.google.guava:guava:20.0")

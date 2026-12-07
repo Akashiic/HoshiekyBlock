@@ -98,6 +98,60 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
     private DimensionService dimensions;
     private PortalListener portals;
 
+    /**
+     * MirrorProgress keeps one inventory per group of worlds. Its default config names only the island world, so the
+     * islands' Nether and End fall in the main group: crossing a portal swaps the player's inventory for their
+     * main-world one (the mission items seem gone) and what they gather there goes to the main world. Asked through
+     * its own resolver (by reflection: it is optional), so globs and the default group count exactly as it sees them.
+     */
+    private void warnAboutMirrorProgress() {
+        Plugin mirror = getServer().getPluginManager().getPlugin("MirrorProgress");
+        if (mirror == null || !mirror.isEnabled() || dimensionWorlds.isEmpty()) {
+            return;
+        }
+        try {
+            Object settings = mirror.getClass().getMethod("settings").invoke(mirror);
+            Object groups = settings.getClass().getField("groups").get(settings);
+            java.lang.reflect.Method groupOf = groups.getClass().getMethod("groupOf", String.class);
+            String home = mirrorGroup(groupOf, groups, islandWorld.name());
+            List<String> apart = new ArrayList<>();
+            for (IslandWorld world : dimensionWorlds.values()) {
+                if (!java.util.Objects.equals(home, mirrorGroup(groupOf, groups, world.name()))) {
+                    apart.add(world.name());
+                }
+            }
+            if (!apart.isEmpty()) {
+                getLogger().warning("O MirrorProgress põe " + String.join(", ", apart) + " num grupo diferente do"
+                    + " mundo das ilhas (" + home + "): quem passa pelo portal da ilha recebe o inventário do outro"
+                    + " grupo (os itens das missões parecem sumir). No plugins/MirrorProgress/config.yml, ponha \""
+                    + islandWorld.name() + "/*\" nos mundos do grupo " + home + " e use /mp recarregar.");
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            getLogger().fine("Não deu para conferir os grupos do MirrorProgress: " + e);
+        }
+    }
+
+    /** {@code %ilha_...%} placeholders for TAB and the like, when PlaceholderAPI is on the server. */
+    private void hookPlaceholders() {
+        Plugin papi = getServer().getPluginManager().getPlugin("PlaceholderAPI");
+        if (papi == null || !papi.isEnabled()) {
+            return;
+        }
+        try {
+            if (com.akashic.hoshiekyblock.hook.IslandPlaceholders.register(this)) {
+                getLogger().info("Placeholders %ilha_...% registrados no PlaceholderAPI.");
+            }
+        } catch (LinkageError | RuntimeException e) {
+            getLogger().warning("Não deu para registrar os placeholders no PlaceholderAPI: " + e);
+        }
+    }
+
+    private static String mirrorGroup(java.lang.reflect.Method groupOf, Object groups, String world)
+        throws ReflectiveOperationException {
+        Object group = groupOf.invoke(groups, world);
+        return group == null ? null : (String) group.getClass().getMethod("id").invoke(group);
+    }
+
     @Override
     public void onEnable() {
         try {
@@ -214,6 +268,8 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
             });
         }
         getServer().getScheduler().runTask(this, this::warnAboutGriefPrevention);
+        getServer().getScheduler().runTask(this, this::warnAboutMirrorProgress);
+        getServer().getScheduler().runTask(this, this::hookPlaceholders);
 
         for (String problem : problems) {
             getLogger().warning(problem);

@@ -25,7 +25,9 @@ import com.akashic.hoshiekyblock.text.Components;
  *
  * <p>Every half second the inventories of the players in the island world are counted and compared with the last
  * look, so progress shows whatever brought the items (mining, crafting, a furnace, a chest, a hopper, a command).
- * The first look after joining or arriving is only the starting point.
+ * The looks of the first {@link #SETTLE} ticks after joining or arriving only set the starting point: a plugin that
+ * keeps one inventory per group of worlds (MirrorProgress) hands the island inventory back about a second after the
+ * player arrives, and those items are not progress.
  */
 public final class MissionTracker implements Listener {
 
@@ -33,6 +35,8 @@ public final class MissionTracker implements Listener {
     static final int BAR = 10;
     /** Ticks between two looks at the inventories (half a second). */
     static final long PERIOD = 10;
+    /** Ticks after arriving in the island world during which looks are only the starting point (three seconds). */
+    static final long SETTLE = 60;
 
     private final HoshiekyBlockPlugin plugin;
     private final MissionService missions;
@@ -40,6 +44,9 @@ public final class MissionTracker implements Listener {
     private final Map<UUID, Map<String, Integer>> seen = new HashMap<>();
     /** player → missions already announced as ready. */
     private final Map<UUID, Set<String>> told = new HashMap<>();
+    /** player → server tick from which their looks count as progress. */
+    private final Map<UUID, Long> settledAt = new HashMap<>();
+    private long ticks;
 
     MissionTracker(HoshiekyBlockPlugin plugin, MissionService missions) {
         this.plugin = plugin;
@@ -56,9 +63,11 @@ public final class MissionTracker implements Listener {
         UUID id = event.getPlayer().getUniqueId();
         told.remove(id);
         seen.remove(id);
+        settledAt.remove(id);
     }
 
     private void tick() {
+        ticks += PERIOD;
         if (plugin.missionBook().stages().isEmpty() || plugin.islandWorld().world() == null) {
             return;
         }
@@ -66,6 +75,7 @@ public final class MissionTracker implements Listener {
             if (!plugin.isIslandWorld(player.getWorld())) {
                 // Counted afresh when they come back, so nothing they gathered elsewhere shows as progress.
                 seen.remove(player.getUniqueId());
+                settledAt.remove(player.getUniqueId());
                 continue;
             }
             try {
@@ -84,8 +94,9 @@ public final class MissionTracker implements Listener {
         }
         Map<String, Integer> now = counts(player, island);
         Map<String, Integer> before = seen.put(player.getUniqueId(), now);
-        if (before == null) {
-            return; // First look: this is the starting point, not progress.
+        long settled = settledAt.computeIfAbsent(player.getUniqueId(), id -> ticks + SETTLE);
+        if (before == null || ticks < settled) {
+            return; // Just arrived: this is the starting point, not progress.
         }
         MissionBook.Mission shownMission = null;
         MissionBook.Amount shownAmount = null;

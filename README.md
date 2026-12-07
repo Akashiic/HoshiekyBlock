@@ -90,6 +90,13 @@ Atalhos: `/is`, e cada subcomando também aceita o nome em inglês (`create`, `h
 alguém), `gerador <jogador> [nível]` (ver ou mudar o nível do gerador), `apagar <jogador> confirmar` (apaga a ilha) e
 `recarregar`.
 
+**Embaixo do nome**: com o TAB e o PlaceholderAPI, os jogadores mostram a etapa da ilha embaixo do nome, só no
+SkyBlock. A configuração e a lista de placeholders (`%ilha_etapa%`, `%ilha_gerador%`, `%ilha_cargo%`...) estão em
+[`extras/tab`](extras/tab/LEIA-ME.md).
+
+**MirrorProgress**: o grupo do SkyBlock precisa ter também `"hoshieky_ilhas/*"` (o Nether e o End das ilhas), ou o
+portal da ilha troca o inventário pelo do mundo principal. O console avisa quando falta.
+
 ## 🔑 Permissões
 
 | Permissão | Padrão | Para quê |

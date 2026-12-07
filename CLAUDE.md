@@ -87,6 +87,15 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
 * **GriefPreventionPlus** (production) cancels every sapling placed on an island (`LimitSkyTrees`, outside claims):
   it vanishes back to the inventory. The island world must be in its `Claims.DisabledWorlds`; the plugin warns at
   startup (`warnAboutGriefPrevention`). Found by wrapping every `BlockPlaceEvent` listener and logging who cancels.
+* **MirrorProgress** (the owner's per-group inventories): its default config lists only `hoshieky_ilhas`, so the
+  islands' Nether/End fell in the main group and a portal swapped the player's inventory (mission items "gone";
+  missions done are on the island and were never touched). `warnAboutMirrorProgress` asks its `GroupResolver` by
+  reflection and warns; the fix is `"hoshieky_ilhas/*"` in its skyblock group. It also hands the inventory back
+  about a second after arrival, so `MissionTracker` only takes a baseline for `SETTLE` ticks after arriving.
+  Checked with `scripts/teste-servidor/progresso.js`.
+* **PlaceholderAPI** (optional): `hook/IslandPlaceholders` registers `%ilha_...%` one tick after enable. TAB's
+  below-name line (`extras/tab`) must be limited with `%world%` in `disable-condition`: TAB evaluates it at the world
+  change with the previous world's cached PAPI values, so a PAPI-based condition shows the line in the wrong world.
 * A player who is dead cannot be teleported (`teleportNow` returns false); an island finished while its owner is
   dead makes them respawn on it.
 
