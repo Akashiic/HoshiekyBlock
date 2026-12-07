@@ -332,6 +332,8 @@ missoes:
   craft-travado: "&c✖ &f{item} &7libera na etapa &f{etapa}"
   # Nomes dos itens nas missões (chave: NOME ou NOME_data). Item sem nome aqui aparece com o nome do Bukkit.
   itens:
+    RED_MUSHROOM: "Cogumelo vermelho"
+    BROWN_MUSHROOM: "Cogumelo marrom"
     BREAD: "Pão"
     RAW_FISH: "Peixe cru"
     IRON_BLOCK: "Bloco de ferro"
@@ -563,6 +565,44 @@ desafios:
   botao-ver: "&d&n[ver desafios]"
   dica-ver: "&7Clique para ver os desafios"
 
+# /ilha bioma: o bioma da ilha (biomas.yml). Só o dono muda.
+bioma:
+  nenhum: "&7Este servidor não tem biomas para escolher."
+  padrao: "Padrão"
+  titulo: "&a&l✦ &f&lBIOMA DA ILHA &a&l✦"
+  subtitulo: "&7Ilha de &f{dono} &8• &7agora: &a{bioma}"
+  # Uma linha por bioma: nome à esquerda, estado alinhado à direita.
+  linha: "&8● &f{nome}"
+  linha-atual: "&a✔ &a&l{nome}"
+  linha-trancada: "&8● &8{nome}"
+  estado-atual: "&aatual"
+  estado-escolher: "&e&lESCOLHER &6▸"
+  estado-livre: "&7liberado"
+  estado-faltando: "&8faltam itens"
+  estado-trancado: "&8abre na etapa {etapa}"
+  dica-titulo: "&a&l{nome}"
+  dica-descricao: "&7{descricao}"
+  dica-custo: "&fCusta:"
+  dica-atual: "&aÉ o bioma da ilha agora."
+  dica-trancado: "&8Termine a etapa {etapa} das missões"
+  dica-faltando: "&8Junte os itens e clique para escolher"
+  dica-so-dono: "&8Só {dono}, o dono, muda o bioma"
+  dica-espera: "&7Dá para mudar de novo em &f{tempo}"
+  dica-clique: "&e▸ Clique para mudar a ilha toda"
+  rodape: "&8o bioma vale para toda a área da ilha"
+  rodape-time: "&8só {dono}, o dono, muda o bioma"
+  rodape-espera: "&8dá para mudar de novo em {tempo}"
+  so-dono: "&7Só &f{dono}&7, o dono da ilha, muda o bioma."
+  nao-existe: "&7Não existe o bioma &f{bioma}&7. Veja em &f/ilha bioma&7."
+  ja-e: "&7A ilha já é &f{nome}&7."
+  trancado: "&f{nome} &7abre depois da etapa &f{etapa}&7."
+  faltam: "&7Para mudar para &f{nome}&7, ainda falta:"
+  espera: "&7Dá para mudar o bioma de novo em &f{tempo}&7."
+  mudou: "&a✔ &fA ilha agora é &a{nome}&f!"
+  mudou-time: "&b{jogador} &7mudou o bioma: &a{nome}"
+  titulo-tela: "&a&l{nome}"
+  subtitulo-tela: "&fo novo bioma da ilha"
+
 # /ilha top: o ranking das ilhas.
 top:
   titulo: "&6&l✦ &f&lRANKING DAS ILHAS &6&l✦"
@@ -658,6 +698,7 @@ ajuda:
     desafios: "  &b➜ &f/ilha desafios &8- &7Desafios que voltam todo dia"
     nivel: "  &b➜ &f/ilha nivel &8[jogador] &8- &7O nível da ilha"
     top: "  &b➜ &f/ilha top &8- &7As ilhas mais valiosas"
+    bioma: "  &b➜ &f/ilha bioma &8- &7Muda o clima da ilha"
     visitar: "  &b➜ &f/ilha visitar &8<jogador> &8- &7Visite a ilha de alguém"
     adicionar: "  &b➜ &f/ilha adicionar &8<jogador> &8- &7Chame um ajudante"
     remover: "  &b➜ &f/ilha remover &8<jogador> &8- &7Tire um ajudante"
@@ -668,6 +709,7 @@ ajuda:
   dica:
     nivel: "&fMostra o nível da ilha&7: cada bloco colocado\n&7vale pontos, e os pontos fazem o nível.\n&7Com um nome, mostra a ilha de outro jogador."
     top: "&fO ranking das ilhas&7: as de nível mais alto.\n&7Clique numa ilha para visitar."
+    bioma: "&fEscolhe o bioma da ilha&7: muda a chuva, a neve,\n&7a cor da grama e das folhas e os mobs.\n&7Só o dono escolhe; novos abrem com as missões."
     criar: "&fCria a sua ilha&7: um pedaço de terra no céu,\n&7com uma árvore e um baú para começar."
     casa: "&fLeva você até a sua ilha&7.\n&7Com o nome de um amigo, vai para a ilha dele.\n&7Fique parado alguns segundos."
     adicionar: "&fChama um ajudante&7: ele pode construir\n&7na sua ilha, mas continua com a ilha dele\n&7e não divide o progresso. Bom para pedir ajuda."
@@ -706,6 +748,7 @@ admin:
     - "  &7Time: {time}"
     - "  &7Ajudantes: {ajudantes}"
     - "  &7Criada em: &f{criada}"
+    - "  &7Bioma: &f{bioma} &8(no centro: {bioma_mundo})"
     - "  &8{id}"
     - "&8&m                                                                            "
 

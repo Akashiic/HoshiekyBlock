@@ -60,7 +60,7 @@ class ChatLayoutTest {
         Map.entry("premios", "§fgerador nível §b4 §8+ §f51 crafts novos"), Map.entry("tempo", "6d 23h"),
         Map.entry("feitos", "1.234"), Map.entry("vezes", "999"), Map.entry("limite", "999"),
         Map.entry("hora", "06h30"), Map.entry("desafio", "quebra-pedras"), Map.entry("horas", "23"),
-        Map.entry("minutos", "59"), Map.entry("dias", "6"));
+        Map.entry("minutos", "59"), Map.entry("dias", "6"), Map.entry("bioma", "Ilha de cogumelos"));
 
     /**
      * Every line of the missions and generator texts fits the default chat with the prefix: the panel never breaks a
@@ -77,7 +77,7 @@ class ChatLayoutTest {
         List<String> wide = new ArrayList<>();
         List<String> skip = List.of("etapa-descricao", "crafts-liberados", "pronta-barra", "craft-travado", "acao",
             "dica-", "item-", "recompensa-", "gerador-", "minerios", "itens", "nomes");
-        for (String section : List.of("missoes", "gerador", "desafios")) {
+        for (String section : List.of("missoes", "gerador", "desafios", "bioma")) {
             ConfigurationSection s = yaml.getConfigurationSection(section);
             for (String key : s.getKeys(false)) {
                 if (skip.stream().anyMatch(key::startsWith)) {
@@ -86,12 +86,22 @@ class ChatLayoutTest {
                 List<String> values = s.isList(key) ? s.getStringList(key) : List.of(s.getString(key, ""));
                 for (String value : values) {
                     // In the challenges, {etapa} is a stage number; in the missions, a stage name.
-                    String line = prefix + Text.colorize(fill(section.equals("desafios")
+                    String line = prefix + Text.colorize(fill((section.equals("desafios") || section.equals("bioma"))
                         ? value.replace("{etapa}", "4") : value));
                     if (!ChatCenter.fits(line)) {
                         wide.add(section + "." + key + " (" + ChatCenter.width(line) + "px)");
                     }
                 }
+            }
+        }
+        // A biome row: the longest name with the longest state.
+        for (String state : List.of("estado-trancado", "estado-escolher", "estado-faltando")) {
+            String left = Text.colorize(fill(yaml.getString("bioma.linha-atual").replace("{nome}",
+                "Ilha de cogumelos")));
+            String right = Text.colorize(fill(yaml.getString("bioma." + state).replace("{etapa}", "4")));
+            int gap = (ChatCenter.LIMIT - 32) - ChatCenter.width(left) - ChatCenter.width(right);
+            if (gap < 8) {
+                wide.add("bioma." + state + " (espaço de " + gap + "px)");
             }
         }
         // A challenge row: the longest name with the longest state.

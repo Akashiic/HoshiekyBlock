@@ -222,7 +222,7 @@ public final class ChallengeService {
     }
 
     /** {@code 2d 5h}, {@code 5h 12min}, {@code 12min}: rounded up to the minute. */
-    String duration(long millis) {
+    public String duration(long millis) {
         long minutes = Math.max(1, (millis + 59_999) / 60_000);
         long days = minutes / 1440;
         long hours = minutes % 1440 / 60;

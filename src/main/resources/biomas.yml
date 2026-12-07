@@ -1,0 +1,87 @@
+# ╔══════════════════════════════════════════════════════════════╗
+# ║            HoshiekyBlock — biomas da ilha (/ilha bioma)        ║
+# ╚══════════════════════════════════════════════════════════════╝
+# O dono escolhe o bioma de toda a área da ilha. O bioma muda a chuva e a neve, a cor da
+# grama, das folhas e da água, e os mobs que nascem. Os outros jogadores veem na hora.
+# Mudou algo? /hb recarregar.
+
+# Minutos entre duas mudanças da mesma ilha.
+recarga-minutos: 10
+
+# Cada bioma:
+#   bioma: o nome do Bukkit (PLAINS, FOREST, DESERT, JUNGLE, TAIGA, COLD_TAIGA, SWAMPLAND,
+#          SAVANNA, MESA, ROOFED_FOREST, BIRCH_FOREST, MUSHROOM_ISLAND, ICE_PLAINS, OCEAN...).
+#   nome, descricao: o que o jogador vê.
+#   etapa: a etapa das missões que precisa estar completa (0 = desde o começo).
+#   cor: das partículas quando a ilha muda.
+#   custo: itens tirados do inventário do dono (opcional).
+biomas:
+  planicies:
+    bioma: PLAINS
+    nome: "Planícies"
+    descricao: "O clima de sempre: grama verde e chuva."
+    etapa: 0
+    cor: "#7CBD6B"
+  floresta:
+    bioma: FOREST
+    nome: "Floresta"
+    descricao: "Um verde mais escuro nas folhas."
+    etapa: 0
+    cor: "#4E8F3A"
+  taiga:
+    bioma: TAIGA
+    nome: "Taiga"
+    descricao: "Verde frio de pinheiro."
+    etapa: 1
+    cor: "#3B6E4F"
+  pantano:
+    bioma: SWAMPLAND
+    nome: "Pântano"
+    descricao: "Água escura, e slimes nas noites de lua."
+    etapa: 1
+    cor: "#6A7039"
+  deserto:
+    bioma: DESERT
+    nome: "Deserto"
+    descricao: "Nunca chove."
+    etapa: 2
+    cor: "#E3D59A"
+  selva:
+    bioma: JUNGLE
+    nome: "Selva"
+    descricao: "O verde mais vivo do céu."
+    etapa: 2
+    cor: "#2FAE1E"
+  savana:
+    bioma: SAVANNA
+    nome: "Savana"
+    descricao: "Seco e quente, sem chuva."
+    etapa: 2
+    cor: "#BFB755"
+  floresta-escura:
+    bioma: ROOFED_FOREST
+    nome: "Floresta escura"
+    descricao: "Folhas verde-musgo."
+    etapa: 3
+    cor: "#40511A"
+  mesa:
+    bioma: MESA
+    nome: "Mesa"
+    descricao: "Grama cor de palha, sem chuva."
+    etapa: 3
+    cor: "#D9773A"
+  nevada:
+    bioma: COLD_TAIGA
+    nome: "Taiga nevada"
+    descricao: "Neva! A água ao ar livre congela."
+    etapa: 3
+    cor: "#DCEFFF"
+  cogumelos:
+    bioma: MUSHROOM_ISLAND
+    nome: "Ilha de cogumelos"
+    descricao: "Monstros não nascem aqui."
+    etapa: 4
+    cor: "#A77BCA"
+    custo:
+      RED_MUSHROOM: 16
+      BROWN_MUSHROOM: 16

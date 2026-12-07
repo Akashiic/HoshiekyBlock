@@ -78,6 +78,7 @@ O modelo é um arquivo de texto (`modelos/padrao.yml`) que dá para editar: veja
 | `/ilha desafios` | Desafios que voltam (todo dia, toda semana): entregue itens, ganhe o prêmio; clique num desafio para entregar. |
 | `/ilha nivel [jogador]` | Conta os blocos da ilha e mostra o nível, quanto falta para o próximo e os blocos que mais valem. |
 | `/ilha top` | O ranking das 10 ilhas de nível mais alto; clique numa para visitar. |
+| `/ilha bioma` | Escolhe o bioma da ilha (chuva, neve, cor da grama, mobs); novos biomas abrem com as missões (só o dono). |
 | `/ilha visitar <jogador>` | Vai até a ilha de outro jogador só para olhar (visitantes não mexem em nada). |
 | `/ilha adicionar <jogador>` | Chama um **ajudante**: ele pode construir na sua ilha e continua com a dele; o progresso não é dividido. |
 | `/ilha remover <jogador>` | Tira um ajudante. |
@@ -158,6 +159,7 @@ guardado em `antigos/`. As chances do gerador só mudam se você nunca tiver mex
 | `modelos/nether.yml`, `modelos/end.yml` | As ilhas do Nether e do End. |
 | `missoes.yml` | As etapas, as missões e as travas de craft. |
 | `desafios.yml` | Os desafios que voltam: o que pedem, o prêmio, a recarga e a etapa que os abre. |
+| `biomas.yml` | Os biomas que o dono pode escolher, a etapa que abre cada um, o custo e a recarga. |
 | `niveis.yml` | Quanto vale cada bloco no nível da ilha, os limites e de quanto em quanto tempo recalcula. |
 | `dados/ilhas/*.yml` | Uma ilha por arquivo (dono, centro, time, ajudantes, ponto de chegada, visitas, gerador, missões feitas, dimensões construídas). |
 
@@ -222,6 +224,25 @@ desafios:
     limite: 0               # vezes no total (0 = sem limite)
     entregar: {IRON_BLOCK: 4}
     recompensa: {itens: {DIAMOND: 2}, xp: 100}
+```
+
+### 🌿 Biomas
+
+O dono escolhe o bioma de toda a área da ilha em `/ilha bioma`: muda a chuva e a neve, a cor da grama, das folhas e
+da água, e os mobs que nascem. Planícies e Floresta desde o começo; Taiga e Pântano na etapa 1; Deserto, Selva e
+Savana na 2; Floresta escura, Mesa e Taiga nevada na 3; Ilha de cogumelos (sem monstros, custa cogumelos) na 4.
+A troca não trava o servidor: os pedaços carregados mudam aos poucos e os outros mudam quando carregam.
+
+```yaml
+recarga-minutos: 10
+biomas:
+  nevada:
+    bioma: COLD_TAIGA     # nome do Bukkit
+    nome: "Taiga nevada"
+    descricao: "Neva! A água ao ar livre congela."
+    etapa: 3
+    cor: "#DCEFFF"        # das partículas da troca
+    custo: {}             # itens (opcional)
 ```
 
 ### 🏆 Nível e ranking

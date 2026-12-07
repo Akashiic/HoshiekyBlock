@@ -492,7 +492,7 @@ public final class MissionService {
         return total;
     }
 
-    static void take(PlayerInventory inventory, ItemKey item, int amount) {
+    public static void take(PlayerInventory inventory, ItemKey item, int amount) {
         ItemStack[] contents = inventory.getContents();
         int left = amount;
         for (int slot = 0; slot < contents.length && left > 0; slot++) {

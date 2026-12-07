@@ -67,6 +67,11 @@ class IslandCodecTest {
         island.recordChallenge("pedreiro", 1_700_000_300_000L);
         assertEquals(new Island.ChallengeRecord(2, 1_700_000_300_000L),
             IslandCodec.decode(IslandCodec.encode(island)).challenges().get("pedreiro"), "challenges kept");
+        assertNull(level.biome(), "the world's biome");
+        island.setBiome("FOREST", 1_700_000_400_000L);
+        Island biome = IslandCodec.decode(IslandCodec.encode(island));
+        assertEquals("FOREST", biome.biome(), "biome kept");
+        assertEquals(1_700_000_400_000L, biome.biomeAt());
     }
 
     /** A file written by 0.2.0: a grid cell instead of a center, and members. */

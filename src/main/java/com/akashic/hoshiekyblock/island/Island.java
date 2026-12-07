@@ -36,6 +36,8 @@ public final class Island {
     private int generatorLevel = 1;
     private long levelPoints;
     private long levelAt;
+    private String biome;
+    private long biomeAt;
     private final Set<String> missionsDone = new LinkedHashSet<>();
     private final Map<String, ChallengeRecord> challenges = new LinkedHashMap<>();
     private final Set<Dimension> built = EnumSet.noneOf(Dimension.class);
@@ -251,6 +253,21 @@ public final class Island {
     public void setLevel(long points, long at) {
         this.levelPoints = Math.max(0, points);
         this.levelAt = Math.max(0, at);
+    }
+
+    /** The Bukkit biome the owner picked ({@code biomas.yml}), or null: the world's own. */
+    public String biome() {
+        return biome;
+    }
+
+    /** When the biome was last changed (epoch millis), or 0. */
+    public long biomeAt() {
+        return biomeAt;
+    }
+
+    public void setBiome(String biome, long at) {
+        this.biome = biome == null || biome.isEmpty() ? null : biome;
+        this.biomeAt = Math.max(0, at);
     }
 
     /** Ids of the missions the island's team has completed, in order. */

@@ -28,6 +28,7 @@ public final class IslandCommand implements TabExecutor {
         DESAFIOS(true, "desafios", "desafio", "challenges", "challenge"),
         NIVEL(true, "nivel", "nível", "level", "lvl"),
         TOP(true, "top", "ranking", "rank"),
+        BIOMA(true, "bioma", "biomas", "biome", "biomes"),
         VISITAR(true, "visitar", "visit", "v"),
         ADICIONAR(true, "adicionar", "add", "convidar", "invite"),
         REMOVER(true, "remover", "remove", "expulsar", "kick"),
@@ -123,6 +124,13 @@ public final class IslandCommand implements TabExecutor {
             case TRANCAR -> plugin.visits().toggleLock(player);
             case NIVEL -> plugin.levelPanels().level(player, args.length >= 2 ? args[1] : null);
             case TOP -> plugin.levelPanels().top(player);
+            case BIOMA -> {
+                if (args.length >= 2) {
+                    plugin.biomes().choose(player, args[1]);
+                } else {
+                    plugin.biomes().show(player);
+                }
+            }
             case DESAFIOS -> {
                 if (args.length >= 2) {
                     plugin.challenges().complete(player, args[1]);
@@ -240,6 +248,12 @@ public final class IslandCommand implements TabExecutor {
                             && mission.id().toLowerCase(Locale.ROOT).startsWith(prefix)) {
                             out.add(mission.id());
                         }
+                    }
+                }
+            } else if (sub == Sub.BIOMA) {
+                for (String biome : plugin.biomes().ids()) {
+                    if (biome.startsWith(prefix)) {
+                        out.add(biome);
                     }
                 }
             } else if (sub == Sub.DESAFIOS) {

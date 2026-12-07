@@ -35,6 +35,7 @@ quando o valor de um placeholder ainda é o do mundo anterior (a linha aparece n
 | `%ilha_etapas%` | Quantas etapas existem. |
 | `%ilha_gerador%` | Nível do gerador. |
 | `%ilha_nivel%` / `%ilha_pontos%` | Nível da ilha e os pontos do último cálculo (`/ilha nivel`). |
+| `%ilha_bioma%` | Nome do bioma da ilha. |
 | `%ilha_desafios%` | Quantos desafios a ilha já fez (somando as repetições). |
 | `%ilha_posicao%` | Lugar da ilha no ranking (0 fora dele). |
 | `%ilha_missoes%` / `%ilha_missoes_total%` | Missões feitas / todas as missões. |

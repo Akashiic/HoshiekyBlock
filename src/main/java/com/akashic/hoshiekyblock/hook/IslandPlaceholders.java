@@ -21,7 +21,7 @@ public final class IslandPlaceholders extends PlaceholderExpansion {
 
     static final List<String> NAMES = List.of("dono", "cargo", "etapa", "etapa_nome", "etapas", "gerador", "missoes",
         "missoes_total", "time", "ajudantes", "trancada", "no_skyblock", "tem_ilha", "nivel", "pontos", "posicao",
-        "desafios");
+        "desafios", "bioma");
 
     private final HoshiekyBlockPlugin plugin;
 
@@ -85,7 +85,7 @@ public final class IslandPlaceholders extends PlaceholderExpansion {
         if (island == null) {
             return switch (key) {
                 case "etapa", "gerador", "missoes", "time", "ajudantes", "nivel", "pontos", "posicao", "desafios" -> "0";
-                case "dono", "cargo", "etapa_nome", "trancada" -> "";
+                case "dono", "cargo", "etapa_nome", "trancada", "bioma" -> "";
                 default -> null;
             };
         }
@@ -108,6 +108,7 @@ public final class IslandPlaceholders extends PlaceholderExpansion {
             case "nivel" -> String.valueOf(plugin.levelTable().level(island.levelPoints()));
             case "pontos" -> String.valueOf(island.levelPoints());
             case "posicao" -> String.valueOf(plugin.levels().position(island));
+            case "bioma" -> plugin.biomes().nameOf(island);
             case "desafios" -> String.valueOf(island.challenges().values().stream()
                 .mapToInt(Island.ChallengeRecord::times).sum());
             default -> null;

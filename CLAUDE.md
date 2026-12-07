@@ -1,7 +1,7 @@
 # HoshiekyBlock: context for whoever works in this repository
 
 SkyBlock Bukkit plugin for the production **Crucible 1.7.10** server (Java 21), Portuguese-facing. Scope is kept
-small on purpose (the owner asked for few commands and a lot of polish): a void world, `/ilha criar | casa | equipe | missoes | desafios | nivel | top | visitar | trancar | transferir |
+small on purpose (the owner asked for few commands and a lot of polish): a void world, `/ilha criar | casa | equipe | missoes | desafios | nivel | top | bioma | visitar | trancar | transferir |
 adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's buttons), protection, and effects
 (title, boss bar, action bar, particles, sound) on every action.
 
@@ -89,6 +89,12 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   They belong to the island like missions (`Island#challenges`, saved as `desafios.<id>.vezes/ultima`). Item reading
   and rewards are shared with `MissionBook`/`MissionService`. `/ilha desafios` took that alias from `missoes`.
   Checked with `scripts/teste-servidor/desafios.js`.
+* **Biomes** (`biomas.yml`, `biome/`): the owner picks the biome of the island's square (`Island#biome`, saved as
+  `bioma.tipo`, a Bukkit name). `World#setBiome` only touches loaded chunks, so `BiomeService#apply` paints the loaded
+  ones a few per tick and `refreshChunk`s them, and `onChunkLoad` paints every chunk of an island with its own biome
+  when it loads (generated or from disk; retried a tick later if the chunk is not in the world's list yet), so
+  nothing depends on chunk saving. `/hb info` shows the biome stored at the center. Checked with
+  `scripts/teste-servidor/biomas.js` (with a restart in between).
 * **Island level** (`level/`): `niveis.yml` gives points per block (`LevelTable`, key `id*16+data`, limits per id);
   level = points / `pontos-por-nivel`. `IslandLevels` copies 16 chunk snapshots per tick (`loadChunk(x, z, false)`,
   never generating) of the island's square in the three dimensions, counts off the main thread, and subtracts the

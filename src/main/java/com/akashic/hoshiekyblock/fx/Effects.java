@@ -375,6 +375,44 @@ public final class Effects {
         }.runTaskTimer(plugin, 0, 1);
     }
 
+    /** The island changed biome: a wave of the biome's color spreads out on the ground, with a soft chime. */
+    public void biomeChanged(Player player, int color) {
+        sounds.play(player, Sound.AMBIENCE_RAIN, 0.5f, 1.4f);
+        sounds.play(player, Sound.ORB_PICKUP, 0.6f, 0.7f);
+        int[] notes = {7, 11, 14, 19};
+        for (int i = 0; i < notes.length; i++) {
+            int note = notes[i];
+            later(3 + i * 3L, () -> {
+                if (player.isOnline()) {
+                    sounds.play(player, Sound.NOTE_PIANO, 0.7f, Shapes.notePitch(note));
+                }
+            });
+        }
+        Location center = player.getLocation().clone().add(0, 0.15, 0);
+        new BukkitRunnable() {
+            private int tick;
+
+            @Override
+            public void run() {
+                if (!player.isOnline() || tick > 24) {
+                    cancel();
+                    return;
+                }
+                double radius = 0.6 + tick * 0.3;
+                int points = 10 + tick * 2;
+                for (int i = 0; i < points; i++) {
+                    double angle = 2 * Math.PI * i / points + tick * 0.1;
+                    particles.dust(center.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius), color);
+                }
+                if (tick % 4 == 0) {
+                    particles.point(FxParticle.HAPPY_VILLAGER, center.clone().add(Math.cos(tick) * radius * 0.5, 0.6,
+                        Math.sin(tick) * radius * 0.5));
+                }
+                tick++;
+            }
+        }.runTaskTimer(plugin, 0, 1);
+    }
+
     /** A mission passed a quarter of the way: one soft note, higher at each quarter. */
     public void missionQuarter(Player player, int quarter) {
         sounds.play(player, Sound.NOTE_PLING, 0.35f, Shapes.notePitch(8 + quarter * 3));

@@ -180,6 +180,8 @@ public final class AdminCommand implements TabExecutor {
             "time", team.isEmpty() ? msg.text("admin.nenhum-membro") : team,
             "ajudantes", helpers.isEmpty() ? msg.text("admin.nenhum-membro") : helpers,
             "criada", created,
+            "bioma", plugin.biomes().nameOf(island),
+            "bioma_mundo", plugin.biomes().biomeAtCenter(island),
             "id", island.id().toString())) {
             sender.sendMessage(line);
         }

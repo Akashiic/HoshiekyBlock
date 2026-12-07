@@ -99,6 +99,8 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
     private com.akashic.hoshiekyblock.mission.ChallengeBook challengeBook =
         com.akashic.hoshiekyblock.mission.ChallengeBook.empty();
     private com.akashic.hoshiekyblock.mission.ChallengeService challenges;
+    private com.akashic.hoshiekyblock.biome.BiomeBook biomeBook = com.akashic.hoshiekyblock.biome.BiomeBook.empty();
+    private com.akashic.hoshiekyblock.biome.BiomeService biomes;
     private final EnumMap<Dimension, IslandWorld> dimensionWorlds = new EnumMap<>(Dimension.class);
     private final EnumMap<Dimension, ResolvedBlueprint> dimensionBlueprints = new EnumMap<>(Dimension.class);
     private DimensionService dimensions;
@@ -183,12 +185,14 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         saveDefault("missoes.yml");
         saveDefault("niveis.yml");
         saveDefault("desafios.yml");
+        saveDefault("biomas.yml");
 
         List<String> problems = new ArrayList<>();
         settings = readSettings(problems);
         messages = readMessages(problems);
         missionBook = readMissions(problems);
         challengeBook = readChallenges(problems);
+        biomeBook = readBiomes(problems);
         levelTable = readLevels(problems);
 
         Path data = getDataFolder().toPath();
@@ -244,6 +248,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         visits = new VisitService(this);
         missions = new MissionService(this);
         challenges = new com.akashic.hoshiekyblock.mission.ChallengeService(this);
+        biomes = new com.akashic.hoshiekyblock.biome.BiomeService(this);
         dimensions = new DimensionService(this);
         eraser = new IslandEraser(this);
         levels = new com.akashic.hoshiekyblock.level.IslandLevels(this);
@@ -267,6 +272,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new GeneratorListener(this), this);
         getServer().getPluginManager().registerEvents(new CraftLockListener(this), this);
         getServer().getPluginManager().registerEvents(missions.tracker(), this);
+        getServer().getPluginManager().registerEvents(biomes, this);
         missions.tracker().start();
         portals = new PortalListener(this);
         getServer().getPluginManager().registerEvents(portals, this);
@@ -462,6 +468,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         messages = readMessages(problems);
         missionBook = readMissions(problems);
         challengeBook = readChallenges(problems);
+        biomeBook = readBiomes(problems);
         levelTable = readLevels(problems);
         levels.scheduleRefresh();
         blueprint = BlueprintLoader.load(getDataFolder().toPath().resolve("modelos"), settings.blueprint(),
@@ -592,6 +599,19 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
             return com.akashic.hoshiekyblock.level.LevelTable.empty();
         }
         return com.akashic.hoshiekyblock.level.LevelTable.read(file, problems);
+    }
+
+    /** {@code biomas.yml}; a file that cannot be read leaves no biomes to pick and is reported. */
+    private com.akashic.hoshiekyblock.biome.BiomeBook readBiomes(List<String> problems) {
+        Path path = getDataFolder().toPath().resolve("biomas.yml");
+        YamlConfiguration file = new YamlConfiguration();
+        try {
+            file.loadFromString(Files.readString(path, StandardCharsets.UTF_8));
+        } catch (IOException | InvalidConfigurationException e) {
+            problems.add("biomas.yml ilegível (" + e.getMessage() + "); sem biomas até ser corrigido.");
+            return com.akashic.hoshiekyblock.biome.BiomeBook.empty();
+        }
+        return com.akashic.hoshiekyblock.biome.BiomeBook.read(file, problems);
     }
 
     /** {@code desafios.yml}; a file that cannot be read leaves no challenges and is reported. */
@@ -767,6 +787,14 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
 
     public com.akashic.hoshiekyblock.mission.ChallengeService challenges() {
         return challenges;
+    }
+
+    public com.akashic.hoshiekyblock.biome.BiomeBook biomeBook() {
+        return biomeBook;
+    }
+
+    public com.akashic.hoshiekyblock.biome.BiomeService biomes() {
+        return biomes;
     }
 
     public Holograms holograms() {

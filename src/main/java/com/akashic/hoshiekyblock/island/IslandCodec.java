@@ -65,6 +65,10 @@ public final class IslandCodec {
             yaml.set("nivel.pontos", island.levelPoints());
             yaml.set("nivel.calculado-em", island.levelAt());
         }
+        if (island.biome() != null) {
+            yaml.set("bioma.tipo", island.biome());
+            yaml.set("bioma.mudado-em", island.biomeAt());
+        }
         for (Map.Entry<String, Island.ChallengeRecord> c : island.challenges().entrySet()) {
             yaml.set("desafios." + c.getKey() + ".vezes", c.getValue().times());
             yaml.set("desafios." + c.getKey() + ".ultima", c.getValue().last());
@@ -130,6 +134,7 @@ public final class IslandCodec {
         for (String mission : yaml.getStringList("missoes.feitas")) {
             island.completeMission(mission);
         }
+        island.setBiome(yaml.getString("bioma.tipo"), yaml.getLong("bioma.mudado-em"));
         ConfigurationSection challenges = yaml.getConfigurationSection("desafios");
         if (challenges != null) {
             for (String key : challenges.getKeys(false)) {
