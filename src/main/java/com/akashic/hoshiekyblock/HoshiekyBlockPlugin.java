@@ -92,6 +92,9 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
     private Holograms holograms;
     private ObsidianListener obsidian;
     private MissionBook missionBook = MissionBook.empty();
+    private com.akashic.hoshiekyblock.level.LevelTable levelTable = com.akashic.hoshiekyblock.level.LevelTable.empty();
+    private com.akashic.hoshiekyblock.level.IslandLevels levels;
+    private com.akashic.hoshiekyblock.level.LevelPanels levelPanels;
     private MissionService missions;
     private final EnumMap<Dimension, IslandWorld> dimensionWorlds = new EnumMap<>(Dimension.class);
     private final EnumMap<Dimension, ResolvedBlueprint> dimensionBlueprints = new EnumMap<>(Dimension.class);
@@ -175,11 +178,13 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         saveDefault("modelos/nether.yml");
         saveDefault("modelos/end.yml");
         saveDefault("missoes.yml");
+        saveDefault("niveis.yml");
 
         List<String> problems = new ArrayList<>();
         settings = readSettings(problems);
         messages = readMessages(problems);
         missionBook = readMissions(problems);
+        levelTable = readLevels(problems);
 
         Path data = getDataFolder().toPath();
         registry = new IslandRegistry();
@@ -235,6 +240,9 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         missions = new MissionService(this);
         dimensions = new DimensionService(this);
         eraser = new IslandEraser(this);
+        levels = new com.akashic.hoshiekyblock.level.IslandLevels(this);
+        levelPanels = new com.akashic.hoshiekyblock.level.LevelPanels(this);
+        levels.scheduleRefresh();
         for (Island island : unfinished) {
             eraser.erase(island);
         }
@@ -400,6 +408,9 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         if (eraser != null) {
             eraser.shutdown();
         }
+        if (levels != null) {
+            levels.shutdown();
+        }
         if (islands != null) {
             islands.shutdown();
         }
@@ -444,6 +455,8 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         settings = fresh;
         messages = readMessages(problems);
         missionBook = readMissions(problems);
+        levelTable = readLevels(problems);
+        levels.scheduleRefresh();
         blueprint = BlueprintLoader.load(getDataFolder().toPath().resolve("modelos"), settings.blueprint(),
             grid.radius(), grid.height(), islandWorld.world().getMaxHeight(), getLogger());
         loadDimensionBlueprints();
@@ -559,6 +572,19 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
             file = defaults;
         }
         return new Messages(file, defaults, getLogger());
+    }
+
+    /** {@code niveis.yml}; a file that cannot be read leaves every block worth 1 and is reported. */
+    private com.akashic.hoshiekyblock.level.LevelTable readLevels(List<String> problems) {
+        Path path = getDataFolder().toPath().resolve("niveis.yml");
+        YamlConfiguration file = new YamlConfiguration();
+        try {
+            file.loadFromString(Files.readString(path, StandardCharsets.UTF_8));
+        } catch (IOException | InvalidConfigurationException e) {
+            problems.add("niveis.yml ilegível (" + e.getMessage() + "); todo bloco vale 1 até ser corrigido.");
+            return com.akashic.hoshiekyblock.level.LevelTable.empty();
+        }
+        return com.akashic.hoshiekyblock.level.LevelTable.read(file, problems);
     }
 
     /** {@code missoes.yml}; a file that cannot be read leaves no missions (and no locks) and is reported. */
@@ -725,6 +751,18 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
 
     public IslandEraser eraser() {
         return eraser;
+    }
+
+    public com.akashic.hoshiekyblock.level.LevelTable levelTable() {
+        return levelTable;
+    }
+
+    public com.akashic.hoshiekyblock.level.IslandLevels levels() {
+        return levels;
+    }
+
+    public com.akashic.hoshiekyblock.level.LevelPanels levelPanels() {
+        return levelPanels;
     }
 
     public IslandStorage storage() {

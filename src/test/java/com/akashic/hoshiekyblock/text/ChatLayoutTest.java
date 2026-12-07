@@ -111,6 +111,75 @@ class ChatLayoutTest {
         assertTrue(wide.isEmpty(), "passam de 320px: " + wide);
     }
 
+    /**
+     * The level card and the ranking: centered lines fit the chat, and a row (name at the left, value at the right)
+     * keeps a gap between the two with the longest names and big numbers.
+     */
+    @Test
+    void levelAndRankingTextsFitTheChat() throws Exception {
+        YamlConfiguration yaml = new YamlConfiguration();
+        try (InputStream in = ChatLayoutTest.class.getResourceAsStream("/mensagens.yml")) {
+            yaml.loadFromString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        }
+        String prefix = Text.colorize(yaml.getString("prefixo"));
+        Map<String, String> big = Map.ofEntries(Map.entry("dono", "Akashiic_Longo12"), Map.entry("jogador",
+            "Akashiic_Longo12"), Map.entry("posicao", "1.234"), Map.entry("nivel", "12.345"),
+            Map.entry("proximo", "12.346"), Map.entry("pontos", "1.234.567"), Map.entry("faltam", "99"),
+            Map.entry("cheia", "■".repeat(20)), Map.entry("vazia", ""), Map.entry("quantidade", "12.345"),
+            Map.entry("minutos", "20"), Map.entry("quando", "há 59 min"), Map.entry("segundos", "60"),
+            Map.entry("bloco", "Minério de esmeralda"), Map.entry("lugar", Text.colorize("&7999º")));
+        List<String> wide = new ArrayList<>();
+        // Centered or plain lines, without the prefix.
+        for (String key : List.of("nivel.titulo", "nivel.nivel", "nivel.barra", "nivel.falta", "nivel.blocos-titulo",
+            "nivel.sem-blocos", "nivel.sem-detalhes", "nivel.quando", "top.titulo", "top.subtitulo", "top.vazio",
+            "top.sua", "top.sua-fora", "top.rodape", "top.rodape-manual")) {
+            String line = Text.colorize(fill(yaml.getString(key, ""), big));
+            if (!ChatCenter.fits(line)) {
+                wide.add(key + " (" + ChatCenter.width(line) + "px)");
+            }
+        }
+        String island = fill(yaml.getString("nivel.ilha"), Map.of("dono", "Akashiic_Longo12", "posicao",
+            fill(yaml.getString("nivel.posicao"), big)));
+        if (!ChatCenter.fits(Text.colorize(island))) {
+            wide.add("nivel.ilha");
+        }
+        // Chat notices, with the prefix.
+        for (String key : List.of("nivel.calculando", "nivel.sem-ilha-jogador", "nivel.nunca", "nivel.subiu")) {
+            String line = prefix + Text.colorize(fill(yaml.getString(key, ""), big));
+            if (!ChatCenter.fits(line)) {
+                wide.add(key + " (" + ChatCenter.width(line) + "px)");
+            }
+        }
+        // Rows: left part from 16px, right part ending 16px before the edge, at least 8px apart.
+        String blockLeft = Text.colorize(fill(yaml.getString("nivel.bloco"), big));
+        String blockRight = Text.colorize(fill(yaml.getString("nivel.bloco-pontos"), big));
+        String topLeft = Text.colorize(fill(yaml.getString("top.linha-sua"), big));
+        String topRight = Text.colorize(fill(yaml.getString("top.nivel"), big));
+        for (String[] row : List.of(new String[] {"nivel.bloco", blockLeft, blockRight},
+            new String[] {"top.linha", topLeft, topRight})) {
+            int gap = (ChatCenter.LIMIT - 32) - ChatCenter.width(row[1]) - ChatCenter.width(row[2]);
+            if (gap < 8) {
+                wide.add(row[0] + " (espaço de " + gap + "px)");
+            }
+        }
+        // The two buttons side by side.
+        String buttons = Text.colorize(yaml.getString("nivel.botao-top") + "   " + yaml.getString(
+            "nivel.botao-recalcular"));
+        if (!ChatCenter.fits(buttons)) {
+            wide.add("nivel.botao-*");
+        }
+        assertTrue(wide.isEmpty(), "passam de 320px: " + wide);
+    }
+
+    private static String fill(String text, Map<String, String> values) {
+        Matcher m = Pattern.compile("\\{(\\w+)}").matcher(text);
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            m.appendReplacement(out, Matcher.quoteReplacement(values.getOrDefault(m.group(1), m.group())));
+        }
+        return m.appendTail(out).toString();
+    }
+
     private static String fill(String text) {
         Matcher m = Pattern.compile("\\{(\\w+)}").matcher(text);
         StringBuilder out = new StringBuilder();

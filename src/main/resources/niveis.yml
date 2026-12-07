@@ -1,0 +1,103 @@
+# ╔══════════════════════════════════════════════════════════════╗
+# ║            HoshiekyBlock — nível da ilha e ranking            ║
+# ╚══════════════════════════════════════════════════════════════╝
+# O nível vem dos blocos da ilha (na área protegida, contando o Nether e o End dela).
+# Cada bloco vale os pontos de 'blocos'; a cada 'pontos-por-nivel' pontos, a ilha sobe um nível.
+# A ilha que o jogador ganha ao criar não conta: toda ilha nova começa no nível 0.
+# Os jogadores veem com /ilha nivel e /ilha top. Mudou algo? /hb recarregar.
+
+pontos-por-nivel: 100
+
+# Segundos entre dois cálculos da mesma ilha pedidos por jogadores (/ilha nivel).
+recarga-segundos: 60
+
+# A cada quantos minutos as ilhas de quem está online são recalculadas sozinhas,
+# para o ranking ficar em dia. 0 desliga.
+recalcular-minutos: 20
+
+# Quanto vale um bloco que não está na lista abaixo (blocos de mods, por exemplo).
+outros-blocos: 1
+
+# Pontos por bloco. Nome do Bukkit (IRON_BLOCK), com data (WOOL:14), id numérico (4093)
+# ou nome do mod (exnihilo:sifting_table). Sem data, vale para todas as variações.
+# Água, lava e ar nunca contam.
+blocos:
+  # O básico (com limite, abaixo: o gerador faz de graça)
+  COBBLESTONE: 1
+  STONE: 1
+  DIRT: 1
+  SAND: 1
+  GRAVEL: 1
+  NETHERRACK: 1
+  GRASS: 2
+  # Plantas que crescem sozinhas não contam
+  LEAVES: 0
+  LEAVES_2: 0
+  LONG_GRASS: 0
+  YELLOW_FLOWER: 0
+  RED_ROSE: 0
+  VINE: 0
+  SNOW: 0
+  SAPLING: 0
+  CROPS: 0
+  BEDROCK: 0
+  # Construção
+  WOOD: 1
+  LOG: 3
+  LOG_2: 3
+  GLASS: 2
+  WOOL: 2
+  SANDSTONE: 2
+  SMOOTH_BRICK: 2
+  MOSSY_COBBLESTONE: 3
+  CLAY: 3
+  HARD_CLAY: 3
+  STAINED_CLAY: 4
+  BRICK: 6
+  NETHER_BRICK: 4
+  SOUL_SAND: 2
+  ENDER_STONE: 3
+  SNOW_BLOCK: 2
+  ICE: 3
+  PACKED_ICE: 5
+  BOOKSHELF: 10
+  GLOWSTONE: 8
+  QUARTZ_BLOCK: 10
+  OBSIDIAN: 10
+  PUMPKIN: 3
+  MELON_BLOCK: 3
+  CACTUS: 2
+  SUGAR_CANE_BLOCK: 1
+  # Minérios
+  COAL_ORE: 3
+  IRON_ORE: 5
+  REDSTONE_ORE: 5
+  LAPIS_ORE: 6
+  GOLD_ORE: 10
+  DIAMOND_ORE: 30
+  EMERALD_ORE: 30
+  # Blocos de minério
+  COAL_BLOCK: 15
+  REDSTONE_BLOCK: 20
+  LAPIS_BLOCK: 30
+  IRON_BLOCK: 50
+  GOLD_BLOCK: 100
+  DIAMOND_BLOCK: 300
+  EMERALD_BLOCK: 300
+  # Especiais
+  HOPPER: 30
+  ENDER_CHEST: 50
+  SPONGE: 50
+  ANVIL: 100
+  ENCHANTMENT_TABLE: 150
+  BEACON: 1000
+  DRAGON_EGG: 5000
+
+# No máximo quantos blocos de cada tipo contam (somando todas as variações).
+limites:
+  COBBLESTONE: 2000
+  STONE: 2000
+  NETHERRACK: 2000
+  DIRT: 1000
+  SAND: 1000
+  GRAVEL: 1000

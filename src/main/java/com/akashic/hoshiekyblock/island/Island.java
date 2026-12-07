@@ -34,6 +34,8 @@ public final class Island {
     private HomePoint home;
     private boolean locked;
     private int generatorLevel = 1;
+    private long levelPoints;
+    private long levelAt;
     private final Set<String> missionsDone = new LinkedHashSet<>();
     private final Set<Dimension> built = EnumSet.noneOf(Dimension.class);
 
@@ -233,6 +235,21 @@ public final class Island {
             throw new IllegalArgumentException("o nível do gerador começa em 1: " + level);
         }
         this.generatorLevel = level;
+    }
+
+    /** Points of the island's last level calculation ({@code niveis.yml}); 0 before the first. */
+    public long levelPoints() {
+        return levelPoints;
+    }
+
+    /** When the level was last calculated (epoch millis), or 0 if never. */
+    public long levelAt() {
+        return levelAt;
+    }
+
+    public void setLevel(long points, long at) {
+        this.levelPoints = Math.max(0, points);
+        this.levelAt = Math.max(0, at);
     }
 
     /** Ids of the missions the island's team has completed, in order. */

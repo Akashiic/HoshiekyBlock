@@ -21,7 +21,7 @@ belowname-objective:
 ```
 
 Na 1.7.10 a linha embaixo do nome é sempre **um número e um texto fixo**. Para mostrar outro número, troque o `value`
-e o `title`, por exemplo `%ilha_gerador%` com `&6⛏ Gerador`, ou `%ilha_missoes%` com `&a✔ Missões`.
+e o `title`, por exemplo `%ilha_gerador%` com `&6⛏ Gerador`, `%ilha_missoes%` com `&a✔ Missões`, ou `%ilha_nivel%` com `&e★ Nível`.
 
 Use `%world%` na `disable-condition`, não `%ilha_no_skyblock%`: o TAB confere a condição na hora da troca de mundo,
 quando o valor de um placeholder ainda é o do mundo anterior (a linha aparece no mundo errado).
@@ -34,6 +34,8 @@ quando o valor de um placeholder ainda é o do mundo anterior (a linha aparece n
 | `%ilha_etapa_nome%` | Nome da etapa atual. |
 | `%ilha_etapas%` | Quantas etapas existem. |
 | `%ilha_gerador%` | Nível do gerador. |
+| `%ilha_nivel%` / `%ilha_pontos%` | Nível da ilha e os pontos do último cálculo (`/ilha nivel`). |
+| `%ilha_posicao%` | Lugar da ilha no ranking (0 fora dele). |
 | `%ilha_missoes%` / `%ilha_missoes_total%` | Missões feitas / todas as missões. |
 | `%ilha_dono%` | Dono da ilha. |
 | `%ilha_cargo%` | Dono, Time ou Ajudante (com cor, de `mensagens.yml`). |

@@ -57,6 +57,11 @@ class IslandCodecTest {
         Island again = IslandCodec.decode(IslandCodec.encode(island));
         assertTrue(again.built(Dimension.END), "built dimensions kept");
         assertEquals(false, again.built(Dimension.NETHER));
+        assertEquals(0, again.levelAt(), "never calculated");
+        island.setLevel(12_345, 1_700_000_100_000L);
+        Island level = IslandCodec.decode(IslandCodec.encode(island));
+        assertEquals(12_345, level.levelPoints(), "level points kept");
+        assertEquals(1_700_000_100_000L, level.levelAt());
     }
 
     /** A file written by 0.2.0: a grid cell instead of a center, and members. */

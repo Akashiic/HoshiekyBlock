@@ -61,6 +61,10 @@ public final class IslandCodec {
         yaml.set("visitas-trancadas", island.locked());
         yaml.set("gerador.nivel", island.generatorLevel());
         yaml.set("missoes.feitas", new ArrayList<>(island.missionsDone()));
+        if (island.levelAt() > 0) {
+            yaml.set("nivel.pontos", island.levelPoints());
+            yaml.set("nivel.calculado-em", island.levelAt());
+        }
         List<String> built = new ArrayList<>();
         for (Dimension dimension : island.builtDimensions()) {
             built.add(dimension.key());
@@ -118,6 +122,7 @@ public final class IslandCodec {
         Island island = new Island(id, index, x, y, z, owner, ownerName, home, yaml.getLong("criada-em"));
         island.setLocked(yaml.getBoolean("visitas-trancadas", false));
         island.setGeneratorLevel(Math.max(1, yaml.getInt("gerador.nivel", 1)));
+        island.setLevel(yaml.getLong("nivel.pontos"), yaml.getLong("nivel.calculado-em"));
         for (String mission : yaml.getStringList("missoes.feitas")) {
             island.completeMission(mission);
         }

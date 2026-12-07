@@ -20,7 +20,7 @@ import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 public final class IslandPlaceholders extends PlaceholderExpansion {
 
     static final List<String> NAMES = List.of("dono", "cargo", "etapa", "etapa_nome", "etapas", "gerador", "missoes",
-        "missoes_total", "time", "ajudantes", "trancada", "no_skyblock", "tem_ilha");
+        "missoes_total", "time", "ajudantes", "trancada", "no_skyblock", "tem_ilha", "nivel", "pontos", "posicao");
 
     private final HoshiekyBlockPlugin plugin;
 
@@ -83,7 +83,7 @@ public final class IslandPlaceholders extends PlaceholderExpansion {
         }
         if (island == null) {
             return switch (key) {
-                case "etapa", "gerador", "missoes", "time", "ajudantes" -> "0";
+                case "etapa", "gerador", "missoes", "time", "ajudantes", "nivel", "pontos", "posicao" -> "0";
                 case "dono", "cargo", "etapa_nome", "trancada" -> "";
                 default -> null;
             };
@@ -104,6 +104,9 @@ public final class IslandPlaceholders extends PlaceholderExpansion {
             case "time" -> String.valueOf(island.teamWithOwner().size());
             case "ajudantes" -> String.valueOf(island.helpers().size());
             case "trancada" -> island.locked() ? "sim" : "nao";
+            case "nivel" -> String.valueOf(plugin.levelTable().level(island.levelPoints()));
+            case "pontos" -> String.valueOf(island.levelPoints());
+            case "posicao" -> String.valueOf(plugin.levels().position(island));
             default -> null;
         };
     }

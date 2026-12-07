@@ -330,6 +330,51 @@ public final class Effects {
         }
     }
 
+    /**
+     * The island went up a level (about 2 s): two golden spirals that climb around the player and burst into sparks
+     * over their head, a level-up sound and a rising arpeggio. Follows the player if they move.
+     */
+    public void islandLevelUp(Player player) {
+        sounds.play(player, Sound.LEVEL_UP, 0.9f, 1.0f);
+        int[] notes = {12, 16, 19, 24};
+        for (int i = 0; i < notes.length; i++) {
+            int note = notes[i];
+            later(4 + i * 4L, () -> {
+                if (player.isOnline()) {
+                    sounds.play(player, Sound.NOTE_PLING, 0.8f, Shapes.notePitch(note));
+                }
+            });
+        }
+        new BukkitRunnable() {
+            private int tick;
+
+            @Override
+            public void run() {
+                if (!player.isOnline() || tick > 30) {
+                    cancel();
+                    return;
+                }
+                Location feet = player.getLocation();
+                if (tick < 24) {
+                    double height = tick * 0.1;
+                    double radius = 1.0 - tick * 0.025;
+                    for (int strand = 0; strand < 2; strand++) {
+                        double angle = tick * 0.5 + strand * Math.PI;
+                        particles.dust(feet.clone().add(Math.cos(angle) * radius, height, Math.sin(angle) * radius),
+                            GOLD);
+                    }
+                } else if (tick == 24) {
+                    Location top = feet.clone().add(0, 2.6, 0);
+                    for (double[] v : Shapes.sphere(30)) {
+                        particles.point(FxParticle.FIREWORK, top.clone().add(v[0] * 0.9, v[1] * 0.9, v[2] * 0.9));
+                    }
+                    sounds.play(player, Sound.FIREWORK_TWINKLE, 0.8f, 1.2f);
+                }
+                tick++;
+            }
+        }.runTaskTimer(plugin, 0, 1);
+    }
+
     /** A mission passed a quarter of the way: one soft note, higher at each quarter. */
     public void missionQuarter(Player player, int quarter) {
         sounds.play(player, Sound.NOTE_PLING, 0.35f, Shapes.notePitch(8 + quarter * 3));

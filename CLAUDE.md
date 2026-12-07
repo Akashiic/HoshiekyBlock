@@ -1,7 +1,7 @@
 # HoshiekyBlock: context for whoever works in this repository
 
 SkyBlock Bukkit plugin for the production **Crucible 1.7.10** server (Java 21), Portuguese-facing. Scope is kept
-small on purpose (the owner asked for few commands and a lot of polish): a void world, `/ilha criar | casa | equipe | missoes | visitar | trancar | transferir |
+small on purpose (the owner asked for few commands and a lot of polish): a void world, `/ilha criar | casa | equipe | missoes | nivel | top | visitar | trancar | transferir |
 adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's buttons), protection, and effects
 (title, boss bar, action bar, particles, sound) on every action.
 
@@ -84,6 +84,14 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   the island world and compares with its last look (the first look is only a baseline), and announces a ready mission
   once. An event-based version (snapshot before pickup/craft, diff a tick later) showed nothing on a real Crucible
   (checked with `scripts/teste-servidor/missoes.js`); the polling one works, also with the production plugins.
+* **Island level** (`level/`): `niveis.yml` gives points per block (`LevelTable`, key `id*16+data`, limits per id);
+  level = points / `pontos-por-nivel`. `IslandLevels` copies 16 chunk snapshots per tick (`loadChunk(x, z, false)`,
+  never generating) of the island's square in the three dimensions, counts off the main thread, and subtracts the
+  starting models' blocks so a new island is level 0. Saved as `nivel.pontos`/`nivel.calculado-em`; the ranking
+  (`/ilha top`) sorts by points, then by who got there first. Players' requests have a per-island cooldown; the
+  islands of online players are recounted every `recalcular-minutos`. Checked with `scripts/teste-servidor/nivel.js`.
+  Panel rows put the name at 16px and the value right-aligned 16px from the edge (`ChatCenter.padTo`, `§r` before the
+  padding so bold does not widen the spaces).
 * **GriefPreventionPlus** (production) cancels every sapling placed on an island (`LimitSkyTrees`, outside claims):
   it vanishes back to the inventory. The island world must be in its `Claims.DisabledWorlds`; the plugin warns at
   startup (`warnAboutGriefPrevention`). Found by wrapping every `BlockPlaceEvent` listener and logging who cancels.

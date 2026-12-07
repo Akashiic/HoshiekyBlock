@@ -75,6 +75,8 @@ O modelo é um arquivo de texto (`modelos/padrao.yml`) que dá para editar: veja
 | `/ilha time add <jogador>` | Chama um jogador para o **time**: jogam juntos e o progresso é um só. Se ele tiver ilha, é avisado em vermelho que ela será apagada (ou passada ao time dela) e precisa confirmar (só o dono). |
 | `/ilha time remover <jogador>` | Tira alguém do time (só o dono). |
 | `/ilha missoes` | Painel da etapa atual: o progresso de cada missão, o que falta (mouse em cima) e as chances do gerador; clique numa missão para entregar. |
+| `/ilha nivel [jogador]` | Conta os blocos da ilha e mostra o nível, quanto falta para o próximo e os blocos que mais valem. |
+| `/ilha top` | O ranking das 10 ilhas de nível mais alto; clique numa para visitar. |
 | `/ilha visitar <jogador>` | Vai até a ilha de outro jogador só para olhar (visitantes não mexem em nada). |
 | `/ilha adicionar <jogador>` | Chama um **ajudante**: ele pode construir na sua ilha e continua com a dele; o progresso não é dividido. |
 | `/ilha remover <jogador>` | Tira um ajudante. |
@@ -91,7 +93,7 @@ alguém), `gerador <jogador> [nível]` (ver ou mudar o nível do gerador), `apag
 `recarregar`.
 
 **Embaixo do nome**: com o TAB e o PlaceholderAPI, os jogadores mostram a etapa da ilha embaixo do nome, só no
-SkyBlock. A configuração e a lista de placeholders (`%ilha_etapa%`, `%ilha_gerador%`, `%ilha_cargo%`...) estão em
+SkyBlock. A configuração e a lista de placeholders (`%ilha_etapa%`, `%ilha_nivel%`, `%ilha_gerador%`, `%ilha_cargo%`...) estão em
 [`extras/tab`](extras/tab/LEIA-ME.md).
 
 **MirrorProgress**: o grupo do SkyBlock precisa ter também `"hoshieky_ilhas/*"` (o Nether e o End das ilhas), ou o
@@ -154,6 +156,7 @@ guardado em `antigos/`. As chances do gerador só mudam se você nunca tiver mex
 | `modelos/padrao.yml` | O desenho da ilha e os itens do baú. |
 | `modelos/nether.yml`, `modelos/end.yml` | As ilhas do Nether e do End. |
 | `missoes.yml` | As etapas, as missões e as travas de craft. |
+| `niveis.yml` | Quanto vale cada bloco no nível da ilha, os limites e de quanto em quanto tempo recalcula. |
 | `dados/ilhas/*.yml` | Uma ilha por arquivo (dono, centro, time, ajudantes, ponto de chegada, visitas, gerador, missões feitas, dimensões construídas). |
 
 Os pontos principais do `config.yml`:
@@ -199,6 +202,29 @@ vez que alguém do time vai até lá.
 Água e lava fazem pedregulho, como sempre; às vezes, no lugar dele, sai um minério. As chances dependem do nível do
 gerador da ilha (`gerador.niveis`, níveis 1 a 4). Toda ilha começa no nível 1 e sobe ao terminar as etapas das missões;
 a staff muda com `/hb gerador <jogador> [nível]`. As chances aparecem com o mouse em cima do nível, no `/ilha missoes`.
+
+### 🏆 Nível e ranking
+
+O nível vem dos blocos da ilha (na área protegida, com o Nether e o End dela). Cada bloco vale os pontos do
+`niveis.yml`; a cada 100 pontos (`pontos-por-nivel`), a ilha sobe um nível. A ilha que o jogador ganha ao criar não
+conta: toda ilha nova começa no nível 0. Água, lava e plantas que crescem sozinhas não valem nada, e os blocos que o
+gerador faz de graça (pedregulho, pedra) têm limite.
+
+```yaml
+pontos-por-nivel: 100
+recarga-segundos: 60      # entre dois /ilha nivel da mesma ilha
+recalcular-minutos: 20    # as ilhas de quem está online são recontadas sozinhas (0 desliga)
+outros-blocos: 1          # blocos fora da lista (de mods, por exemplo)
+blocos:
+  DIAMOND_BLOCK: 300
+  exnihilo:sifting_table: 5   # nome do mod também vale
+limites:
+  COBBLESTONE: 2000           # só os primeiros 2000 contam
+```
+
+A contagem não trava o servidor: o plugin copia alguns pedaços do mundo por tick e conta fora da thread principal.
+Quando a ilha sobe de nível, o time online vê um título e fogos. O ranking (`/ilha top`) usa o último cálculo de cada
+ilha; os placeholders `%ilha_nivel%`, `%ilha_pontos%` e `%ilha_posicao%` mostram o mesmo.
 
 ### 🌋 Lava salva
 
