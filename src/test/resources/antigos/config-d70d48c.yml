@@ -1,0 +1,100 @@
+# ╔══════════════════════════════════════════════════════════════╗
+# ║                 HoshiekyBlock — configuração                  ║
+# ╚══════════════════════════════════════════════════════════════╝
+# Depois de editar: /hoshiekyblock recarregar (o mundo e a grade só mudam ao reiniciar).
+
+mundo:
+  # Nome do mundo de void onde ficam as ilhas. Criado sozinho na primeira vez.
+  nome: hoshieky_ilhas
+  # Bioma de todo o mundo (cor da grama e das folhas). Ex.: PLAINS, FOREST, JUNGLE, nenhum.
+  bioma: PLAINS
+  # Registrar o mundo no Multiverse-Core (se estiver instalado), com o gerador HoshiekyBlock.
+  registrar-no-multiverse: true
+
+ilhas:
+  # Altura (y) da superfície das ilhas.
+  altura: 100
+  # Blocos entre o centro de uma ilha e o da vizinha.
+  distancia: 400
+  # Até onde vai a proteção de cada ilha a partir do centro (um quadrado de 2*raio+1 de lado).
+  # Precisa caber na distância: distancia >= 2 * raio-protecao + 17.
+  # Atenção: distancia e altura ficam travadas depois que a primeira ilha é criada (dados/grade.yml).
+  raio-protecao: 75
+  # Modelo de ilha usado na criação: um arquivo de plugins/HoshiekyBlock/modelos/ (sem o .yml).
+  modelo: padrao
+  # Quantos membros uma ilha pode ter, além do dono.
+  limite-membros: 4
+
+teleporte:
+  # Segundos parado antes de ir para a ilha (/ilha casa). 0 = na hora.
+  # A permissão hoshiekyblock.espera.ignorar pula a espera.
+  espera-segundos: 3
+  # Andar durante a espera cancela o teleporte (levar dano sempre cancela).
+  cancelar-ao-mover: true
+
+criacao:
+  # Quanto dura a animação de criação da ilha, em ticks (20 ticks = 1 segundo).
+  duracao-ticks: 60
+
+convites:
+  # Segundos para aceitar um convite de ilha.
+  expiracao-segundos: 60
+
+gerador:
+  # O gerador de pedregulho (água + lava) às vezes faz um minério no lugar do pedregulho.
+  ativo: true
+  # Chance, em %, de cada bloco sair no lugar do pedregulho, por nível do gerador. O resto é pedregulho.
+  # Toda ilha começa no nível 1; as missões sobem o nível. /hb gerador <jogador> <nível> muda na mão.
+  # Blocos: nome do Bukkit (IRON_ORE), com data (WOOL:14), ou o id numérico (minérios de mods: 4093:2).
+  niveis:
+    1:
+      COAL_ORE: 3
+      IRON_ORE: 1
+    2:
+      COAL_ORE: 4
+      IRON_ORE: 2.5
+      REDSTONE_ORE: 1
+      GOLD_ORE: 0.5
+    3:
+      COAL_ORE: 4
+      IRON_ORE: 3.5
+      REDSTONE_ORE: 1.5
+      GOLD_ORE: 1.2
+      LAPIS_ORE: 0.8
+      DIAMOND_ORE: 0.15
+    4:
+      COAL_ORE: 4
+      IRON_ORE: 4.5
+      REDSTONE_ORE: 2
+      GOLD_ORE: 2
+      LAPIS_ORE: 1.2
+      DIAMOND_ORE: 0.4
+      EMERALD_ORE: 0.15
+
+obsidiana:
+  # Clicar com um balde vazio numa obsidiana da sua ilha tira a obsidiana e devolve o balde de lava.
+  # Só vale para obsidiana sem outra obsidiana a até 2 blocos (assim ninguém desmonta portais por engano).
+  balde-devolve-lava: true
+  # Quando a lava vira obsidiana numa ilha, um holograma explica isso (precisa do mod Kunftig;
+  # sem ele, o aviso vai pelo chat).
+  holograma: true
+  holograma-segundos: 30
+
+# Quem morre no mundo das ilhas renasce na própria ilha (a cama, se houver, tem prioridade).
+renascer-na-ilha: true
+
+spawn:
+  # Para onde vai quem é removido de uma ilha estando nela. Vazio = mundo principal.
+  mundo: ""
+
+efeitos:
+  particulas: true
+  sons: true
+  # Títulos, action bar e boss bar precisam do NecroTempus (mod) no servidor e no cliente.
+  titulos: true
+  actionbar: true
+  bossbar: true
+  # Usar as partículas modernas do mod Kunftig, quando ele estiver no servidor.
+  kunftig: true
+  # Avisar na action bar ao entrar e sair de uma ilha.
+  aviso-ao-entrar-em-ilha: true

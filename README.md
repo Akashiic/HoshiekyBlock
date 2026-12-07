@@ -132,6 +132,10 @@ O plugin é detectado e se adapta sozinho: no console aparece, por exemplo,
 
 Os arquivos ficam em `plugins/HoshiekyBlock/`; depois de editar, `/hb recarregar`.
 
+Ao trocar o jar por uma versão nova, o `config.yml` e o `mensagens.yml` antigos são atualizados sozinhos: as opções e
+os textos novos entram (com as explicações), tudo o que você já tinha mudado continua igual, e o arquivo anterior fica
+guardado em `antigos/`. As chances do gerador só mudam se você nunca tiver mexido nelas.
+
 | Arquivo | O que tem |
 |---|---|
 | `config.yml` | Mundo, altura e distância das ilhas, limite de membros, segundos de espera, efeitos ligados. |

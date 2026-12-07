@@ -5,10 +5,15 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.logging.Level;
 
 import org.bukkit.World;
@@ -25,6 +30,7 @@ import com.akashic.hoshiekyblock.blueprint.BlueprintLoader;
 import com.akashic.hoshiekyblock.blueprint.ResolvedBlueprint;
 import com.akashic.hoshiekyblock.command.AdminCommand;
 import com.akashic.hoshiekyblock.command.IslandCommand;
+import com.akashic.hoshiekyblock.config.ConfigUpgrade;
 import com.akashic.hoshiekyblock.config.Messages;
 import com.akashic.hoshiekyblock.config.Settings;
 import com.akashic.hoshiekyblock.fx.Effects;
@@ -105,6 +111,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
     private void start() throws IOException {
         saveDefault("config.yml");
         saveDefault("mensagens.yml");
+        upgradeFiles();
         saveDefault("modelos/padrao.yml");
         saveDefault("modelos/nether.yml");
         saveDefault("modelos/end.yml");
@@ -271,6 +278,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
      */
     public List<String> reload() {
         List<String> problems = new ArrayList<>();
+        upgradeFiles();
         reloadConfig();
         Settings fresh = readSettings(problems);
         if (!fresh.worldName().equals(settings.worldName()) || fresh.islandSpacing() != grid.spacing()
@@ -413,6 +421,65 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
             return MissionBook.empty();
         }
         return MissionBook.read(file, problems);
+    }
+
+    /** Brings config.yml and mensagens.yml up to the jar's layout (new options), keeping the owner's values. */
+    private void upgradeFiles() {
+        upgrade("config.yml", Set.of("gerador.niveis"),
+            Map.of("gerador.niveis", List.of(jarText("padroes-antigos/gerador-niveis.yml"))));
+        upgrade("mensagens.yml", Set.of(), Map.of());
+    }
+
+    private void upgrade(String name, Set<String> opaque, Map<String, List<String>> oldDefaults) {
+        Path path = getDataFolder().toPath().resolve(name);
+        try {
+            String current = Files.readString(path, StandardCharsets.UTF_8);
+            String jar = jarText(name);
+            ConfigUpgrade.Result result = ConfigUpgrade.merge(jar, current, opaque, oldDefaults);
+            if (!result.changed()) {
+                return;
+            }
+            // Never write a file that lost something: every value the owner had must read the same.
+            YamlConfiguration before = new YamlConfiguration();
+            before.loadFromString(current);
+            YamlConfiguration after = new YamlConfiguration();
+            after.loadFromString(result.text());
+            for (String key : before.getKeys(true)) {
+                boolean replaced = result.added().stream().anyMatch(a -> key.equals(a) || key.startsWith(a + "."));
+                if (!before.isConfigurationSection(key) && !replaced && !Objects.equals(before.get(key), after.get(key))) {
+                    getLogger().warning(name + ": não consegui atualizar sozinho para o formato novo (a opção '" + key
+                        + "' mudaria). Compare com o " + name + " do jar e acrescente as opções novas: "
+                        + String.join(", ", result.added()));
+                    return;
+                }
+            }
+            Path old = getDataFolder().toPath().resolve("antigos").resolve(name.replace(".yml", "")
+                + "-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")) + ".yml");
+            Files.createDirectories(old.getParent());
+            Files.copy(path, old);
+            Path temp = path.resolveSibling(name + ".novo");
+            Files.writeString(temp, result.text(), StandardCharsets.UTF_8);
+            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            List<String> added = result.added();
+            String what = String.join(", ", added.subList(0, Math.min(6, added.size())))
+                + (added.size() > 6 ? " e mais " + (added.size() - 6) : "");
+            getLogger().info(name + " atualizado para o formato desta versão (novo: " + what
+                + "); suas configurações foram mantidas e o arquivo anterior está em antigos/" + old.getFileName() + ".");
+        } catch (IOException | InvalidConfigurationException | RuntimeException e) {
+            getLogger().log(Level.WARNING, name + ": não foi possível atualizar para o formato novo; o arquivo ficou"
+                + " como estava.", e);
+        }
+    }
+
+    private String jarText(String resource) {
+        try (InputStream in = getResource(resource)) {
+            if (in == null) {
+                throw new IllegalStateException(resource + " ausente do jar");
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException(resource + " do jar ilegível", e);
+        }
     }
 
     private void saveDefault(String resource) {

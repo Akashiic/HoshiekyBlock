@@ -87,6 +87,13 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   farther than 6 blocks and kicks after ~4 s without a solid block under the player.
 * `scripts/render-ilha.py` draws a model as an isometric PNG (`docs/ilha-padrao.png`).
 * Every player-facing text lives in `mensagens.yml`; keys missing on a server fall back to the jar's copy.
+* **Old config files** (`config/ConfigUpgrade`): at startup and on `/hb recarregar`, `config.yml` and `mensagens.yml`
+  are merged into the jar's copy as text (comments kept, the owner's values kept, unknown keys kept at the end of their
+  section; `gerador.niveis` is taken whole). A section that is exactly an old jar default
+  (`resources/padroes-antigos/`) gets the new default: add the old text there when changing a default the owner may
+  never have touched. The old file goes to `antigos/`; nothing is written if a value would read differently.
+* **Version**: bump `pluginVersion` (`build.gradle.kts`) for every jar handed to the owner, so jars never share a
+  name.
 * **Chat layout** (`text/ChatCenter`): glyph widths measured from the 1.7.10 client (the same table as MirrorProgress's
   `ChatFont`), for the default 320px chat. `Messages#chat` breaks a message that is too wide between words, the next
   rows lined up after the prefix. `ChatLayoutTest` fails when a mission or generator text no longer fits.
