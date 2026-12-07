@@ -1,7 +1,7 @@
 # HoshiekyBlock: context for whoever works in this repository
 
 SkyBlock Bukkit plugin for the production **Crucible 1.7.10** server (Java 21), Portuguese-facing. Scope is kept
-small on purpose (the owner asked for few commands and a lot of polish): a void world, `/ilha criar | casa | equipe | missoes | nivel | top | visitar | trancar | transferir |
+small on purpose (the owner asked for few commands and a lot of polish): a void world, `/ilha criar | casa | equipe | missoes | desafios | nivel | top | visitar | trancar | transferir |
 adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's buttons), protection, and effects
 (title, boss bar, action bar, particles, sound) on every action.
 
@@ -84,6 +84,11 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   the island world and compares with its last look (the first look is only a baseline), and announces a ready mission
   once. An event-based version (snapshot before pickup/craft, diff a tick later) showed nothing on a real Crucible
   (checked with `scripts/teste-servidor/missoes.js`); the polling one works, also with the production plugins.
+* **Challenges** (`desafios.yml`, `mission/ChallengeBook`, `ChallengeService`): repeatable deliveries that open at a
+  mission stage and come back daily/weekly at `reinicio` in `fuso` (default America/Sao_Paulo), or N hours after.
+  They belong to the island like missions (`Island#challenges`, saved as `desafios.<id>.vezes/ultima`). Item reading
+  and rewards are shared with `MissionBook`/`MissionService`. `/ilha desafios` took that alias from `missoes`.
+  Checked with `scripts/teste-servidor/desafios.js`.
 * **Island level** (`level/`): `niveis.yml` gives points per block (`LevelTable`, key `id*16+data`, limits per id);
   level = points / `pontos-por-nivel`. `IslandLevels` copies 16 chunk snapshots per tick (`loadChunk(x, z, false)`,
   never generating) of the island's square in the three dimensions, counts off the main thread, and subtracts the

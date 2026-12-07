@@ -146,7 +146,13 @@ public final class MissionBook {
             warnings.add(where + ": sem nada em 'entregar'; missão ignorada");
             return null;
         }
-        ConfigurationSection r = m.getConfigurationSection("recompensa");
+        Reward reward = readReward(m.getConfigurationSection("recompensa"), where, warnings);
+        return new Mission(id, m.getString("nome", id), m.getString("descricao", ""), deliver,
+            m.getBoolean("so-mostrar", false), reward);
+    }
+
+    /** {@code recompensa}: items, xp and console commands (shared with {@code desafios.yml}). */
+    static Reward readReward(ConfigurationSection r, String where, List<String> warnings) {
         Reward reward = new Reward(
             r == null ? List.of() : amounts(r.getConfigurationSection("itens"), 0, where + ".recompensa.itens",
                 warnings),
@@ -157,11 +163,10 @@ public final class MissionBook {
                 warnings.add(where + ".recompensa.itens: ':*' não vale em recompensa; usando o data 0");
             }
         }
-        return new Mission(id, m.getString("nome", id), m.getString("descricao", ""), deliver,
-            m.getBoolean("so-mostrar", false), reward);
+        return reward;
     }
 
-    private static List<Amount> amounts(ConfigurationSection section, int defaultData, String where,
+    static List<Amount> amounts(ConfigurationSection section, int defaultData, String where,
         List<String> warnings) {
         List<Amount> out = new ArrayList<>();
         if (section == null) {

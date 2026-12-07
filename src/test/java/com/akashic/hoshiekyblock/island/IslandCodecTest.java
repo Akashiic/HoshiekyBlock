@@ -62,6 +62,11 @@ class IslandCodecTest {
         Island level = IslandCodec.decode(IslandCodec.encode(island));
         assertEquals(12_345, level.levelPoints(), "level points kept");
         assertEquals(1_700_000_100_000L, level.levelAt());
+        assertTrue(level.challenges().isEmpty());
+        island.recordChallenge("pedreiro", 1_700_000_200_000L);
+        island.recordChallenge("pedreiro", 1_700_000_300_000L);
+        assertEquals(new Island.ChallengeRecord(2, 1_700_000_300_000L),
+            IslandCodec.decode(IslandCodec.encode(island)).challenges().get("pedreiro"), "challenges kept");
     }
 
     /** A file written by 0.2.0: a grid cell instead of a center, and members. */

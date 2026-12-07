@@ -96,6 +96,9 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
     private com.akashic.hoshiekyblock.level.IslandLevels levels;
     private com.akashic.hoshiekyblock.level.LevelPanels levelPanels;
     private MissionService missions;
+    private com.akashic.hoshiekyblock.mission.ChallengeBook challengeBook =
+        com.akashic.hoshiekyblock.mission.ChallengeBook.empty();
+    private com.akashic.hoshiekyblock.mission.ChallengeService challenges;
     private final EnumMap<Dimension, IslandWorld> dimensionWorlds = new EnumMap<>(Dimension.class);
     private final EnumMap<Dimension, ResolvedBlueprint> dimensionBlueprints = new EnumMap<>(Dimension.class);
     private DimensionService dimensions;
@@ -179,11 +182,13 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         saveDefault("modelos/end.yml");
         saveDefault("missoes.yml");
         saveDefault("niveis.yml");
+        saveDefault("desafios.yml");
 
         List<String> problems = new ArrayList<>();
         settings = readSettings(problems);
         messages = readMessages(problems);
         missionBook = readMissions(problems);
+        challengeBook = readChallenges(problems);
         levelTable = readLevels(problems);
 
         Path data = getDataFolder().toPath();
@@ -238,6 +243,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         islands = new IslandService(this);
         visits = new VisitService(this);
         missions = new MissionService(this);
+        challenges = new com.akashic.hoshiekyblock.mission.ChallengeService(this);
         dimensions = new DimensionService(this);
         eraser = new IslandEraser(this);
         levels = new com.akashic.hoshiekyblock.level.IslandLevels(this);
@@ -455,6 +461,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         settings = fresh;
         messages = readMessages(problems);
         missionBook = readMissions(problems);
+        challengeBook = readChallenges(problems);
         levelTable = readLevels(problems);
         levels.scheduleRefresh();
         blueprint = BlueprintLoader.load(getDataFolder().toPath().resolve("modelos"), settings.blueprint(),
@@ -585,6 +592,19 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
             return com.akashic.hoshiekyblock.level.LevelTable.empty();
         }
         return com.akashic.hoshiekyblock.level.LevelTable.read(file, problems);
+    }
+
+    /** {@code desafios.yml}; a file that cannot be read leaves no challenges and is reported. */
+    private com.akashic.hoshiekyblock.mission.ChallengeBook readChallenges(List<String> problems) {
+        Path path = getDataFolder().toPath().resolve("desafios.yml");
+        YamlConfiguration file = new YamlConfiguration();
+        try {
+            file.loadFromString(Files.readString(path, StandardCharsets.UTF_8));
+        } catch (IOException | InvalidConfigurationException e) {
+            problems.add("desafios.yml ilegível (" + e.getMessage() + "); sem desafios até ser corrigido.");
+            return com.akashic.hoshiekyblock.mission.ChallengeBook.empty();
+        }
+        return com.akashic.hoshiekyblock.mission.ChallengeBook.read(file, problems);
     }
 
     /** {@code missoes.yml}; a file that cannot be read leaves no missions (and no locks) and is reported. */
@@ -739,6 +759,14 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
 
     public MissionService missions() {
         return missions;
+    }
+
+    public com.akashic.hoshiekyblock.mission.ChallengeBook challengeBook() {
+        return challengeBook;
+    }
+
+    public com.akashic.hoshiekyblock.mission.ChallengeService challenges() {
+        return challenges;
     }
 
     public Holograms holograms() {

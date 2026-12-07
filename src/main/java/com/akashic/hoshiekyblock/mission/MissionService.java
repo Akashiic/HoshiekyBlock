@@ -130,12 +130,18 @@ public final class MissionService {
             }
         }
         centered(player, msg().text("missoes.rodape"));
+        if (!plugin.challengeBook().challenges().isEmpty()) {
+            String button = msg().text("missoes.botao-desafios");
+            player.spigot().sendMessage(Components.join(
+                Components.legacy(" ".repeat(ChatCenter.centerPadding(button))),
+                Components.button(button, msg().text("missoes.dica-desafios"), "/ilha desafios", true)));
+        }
         player.sendMessage(msg().text("ajuda.linha"));
         plugin.effects().sounds().play(player, Sound.CLICK, 0.4f, 1.6f);
     }
 
     /** Sends the text centered, on as many rows as it needs to never wrap in the client. */
-    private static void centered(Player player, String text) {
+    static void centered(Player player, String text) {
         for (String row : ChatCenter.wrapWords(text, ChatCenter.LIMIT - 24)) {
             player.sendMessage(ChatCenter.center(row));
         }
@@ -293,7 +299,7 @@ public final class MissionService {
         return out;
     }
 
-    private String rewardText(MissionBook.Reward reward) {
+    String rewardText(MissionBook.Reward reward) {
         List<String> parts = new ArrayList<>();
         for (MissionBook.Amount amount : reward.items()) {
             parts.add(msg().text("missoes.recompensa-item", "quantidade", String.valueOf(amount.amount()), "item",
@@ -443,7 +449,7 @@ public final class MissionService {
         return rest > 0 ? list + msg().text("missoes.crafts-e-mais", "quantidade", String.valueOf(rest)) : list;
     }
 
-    private void give(Player player, Island island, MissionBook.Reward reward) {
+    void give(Player player, Island island, MissionBook.Reward reward) {
         for (MissionBook.Amount amount : reward.items()) {
             int left = amount.amount();
             int max = Math.max(1, amount.item().material().getMaxStackSize());
@@ -486,7 +492,7 @@ public final class MissionService {
         return total;
     }
 
-    private static void take(PlayerInventory inventory, ItemKey item, int amount) {
+    static void take(PlayerInventory inventory, ItemKey item, int amount) {
         ItemStack[] contents = inventory.getContents();
         int left = amount;
         for (int slot = 0; slot < contents.length && left > 0; slot++) {

@@ -1,0 +1,119 @@
+# ╔══════════════════════════════════════════════════════════════╗
+# ║          HoshiekyBlock — desafios que voltam (/ilha desafios)  ║
+# ╚══════════════════════════════════════════════════════════════╝
+# Desafios que a ilha pode fazer de novo: entrega os itens, ganha o prêmio, e o desafio volta
+# depois da recarga. São da ilha, como as missões: quando alguém do time faz um, ele espera a
+# próxima volta para o time todo. Mudou algo? /hb recarregar.
+
+# Hora em que os desafios diários voltam (e os semanais, na segunda-feira).
+reinicio: "00:00"
+# Fuso da hora acima.
+fuso: America/Sao_Paulo
+
+# Cada desafio:
+#   nome, descricao: o que o jogador vê.
+#   etapa: a etapa das missões que precisa estar completa para abrir (0 = desde o começo).
+#   recarga: diario, semanal, ou horas (ex.: 12h) depois de feito.
+#   limite: quantas vezes no total (0 ou sem a linha = sem limite).
+#   entregar: itens tirados do inventário (nome do Bukkit, com data, ou nome do mod; ':*' = qualquer data).
+#   recompensa: itens, xp e comandos do console ({jogador} e {dono}), como nas missões.
+desafios:
+  quebra-pedras:
+    nome: "Quebra-pedras"
+    descricao: "O gerador não para: mostre serviço."
+    etapa: 0
+    recarga: diario
+    entregar:
+      COBBLESTONE: 256
+    recompensa:
+      itens:
+        IRON_INGOT: 4
+      xp: 20
+
+  lenhador:
+    nome: "Lenhador"
+    descricao: "Troncos para quem planta árvore."
+    etapa: 0
+    recarga: diario
+    entregar:
+      LOG:*: 64
+    recompensa:
+      itens:
+        INK_SACK:15: 16
+      xp: 20
+
+  colheita:
+    nome: "Colheita do dia"
+    descricao: "Trigo fresco para a vila do céu."
+    etapa: 1
+    recarga: diario
+    entregar:
+      WHEAT: 32
+    recompensa:
+      itens:
+        PUMPKIN_SEEDS: 2
+        MELON_SEEDS: 2
+      xp: 25
+
+  padeiro:
+    nome: "Padeiro"
+    descricao: "Pão quentinho em troca de ovos."
+    etapa: 2
+    recarga: diario
+    entregar:
+      BREAD: 16
+    recompensa:
+      itens:
+        EGG: 4
+        CLAY_BALL: 16
+      xp: 30
+
+  nether:
+    nome: "Fogo do Nether"
+    descricao: "Netherrack da ilha do Nether."
+    etapa: 2
+    recarga: diario
+    entregar:
+      NETHERRACK: 128
+    recompensa:
+      itens:
+        GLOWSTONE_DUST: 16
+      xp: 40
+
+  cacador:
+    nome: "Caçador"
+    descricao: "Restos dos monstros da noite."
+    etapa: 3
+    recarga: semanal
+    entregar:
+      ROTTEN_FLESH: 64
+      BONE: 32
+      STRING: 32
+    recompensa:
+      itens:
+        ENDER_PEARL: 4
+      xp: 80
+
+  ferreiro:
+    nome: "Ferreiro"
+    descricao: "Ferro de sobra vira diamante."
+    etapa: 3
+    recarga: semanal
+    entregar:
+      IRON_BLOCK: 4
+    recompensa:
+      itens:
+        DIAMOND: 2
+      xp: 100
+
+  joalheiro:
+    nome: "Joalheiro"
+    descricao: "Para as ilhas mais ricas do céu."
+    etapa: 4
+    recarga: semanal
+    entregar:
+      DIAMOND: 8
+    recompensa:
+      itens:
+        EMERALD: 4
+      xp: 150

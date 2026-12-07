@@ -75,6 +75,7 @@ O modelo é um arquivo de texto (`modelos/padrao.yml`) que dá para editar: veja
 | `/ilha time add <jogador>` | Chama um jogador para o **time**: jogam juntos e o progresso é um só. Se ele tiver ilha, é avisado em vermelho que ela será apagada (ou passada ao time dela) e precisa confirmar (só o dono). |
 | `/ilha time remover <jogador>` | Tira alguém do time (só o dono). |
 | `/ilha missoes` | Painel da etapa atual: o progresso de cada missão, o que falta (mouse em cima) e as chances do gerador; clique numa missão para entregar. |
+| `/ilha desafios` | Desafios que voltam (todo dia, toda semana): entregue itens, ganhe o prêmio; clique num desafio para entregar. |
 | `/ilha nivel [jogador]` | Conta os blocos da ilha e mostra o nível, quanto falta para o próximo e os blocos que mais valem. |
 | `/ilha top` | O ranking das 10 ilhas de nível mais alto; clique numa para visitar. |
 | `/ilha visitar <jogador>` | Vai até a ilha de outro jogador só para olhar (visitantes não mexem em nada). |
@@ -156,6 +157,7 @@ guardado em `antigos/`. As chances do gerador só mudam se você nunca tiver mex
 | `modelos/padrao.yml` | O desenho da ilha e os itens do baú. |
 | `modelos/nether.yml`, `modelos/end.yml` | As ilhas do Nether e do End. |
 | `missoes.yml` | As etapas, as missões e as travas de craft. |
+| `desafios.yml` | Os desafios que voltam: o que pedem, o prêmio, a recarga e a etapa que os abre. |
 | `niveis.yml` | Quanto vale cada bloco no nível da ilha, os limites e de quanto em quanto tempo recalcula. |
 | `dados/ilhas/*.yml` | Uma ilha por arquivo (dono, centro, time, ajudantes, ponto de chegada, visitas, gerador, missões feitas, dimensões construídas). |
 
@@ -202,6 +204,25 @@ vez que alguém do time vai até lá.
 Água e lava fazem pedregulho, como sempre; às vezes, no lugar dele, sai um minério. As chances dependem do nível do
 gerador da ilha (`gerador.niveis`, níveis 1 a 4). Toda ilha começa no nível 1 e sobe ao terminar as etapas das missões;
 a staff muda com `/hb gerador <jogador> [nível]`. As chances aparecem com o mouse em cima do nível, no `/ilha missoes`.
+
+### 🔁 Desafios
+
+Além das missões (uma vez só), a ilha tem desafios que voltam: entregar 256 pedregulhos por 4 barras de ferro todo
+dia, 4 blocos de ferro por 2 diamantes toda semana... Como as missões, são da ilha: quando alguém do time faz um, ele
+espera a próxima volta para o time todo. Cada desafio abre numa etapa das missões.
+
+```yaml
+reinicio: "00:00"           # hora em que os diários voltam (os semanais, na segunda)
+fuso: America/Sao_Paulo
+desafios:
+  ferreiro:
+    nome: "Ferreiro"
+    etapa: 3                # abre depois da etapa 3 das missões (0 = desde o começo)
+    recarga: semanal        # diario, semanal ou horas (12h)
+    limite: 0               # vezes no total (0 = sem limite)
+    entregar: {IRON_BLOCK: 4}
+    recompensa: {itens: {DIAMOND: 2}, xp: 100}
+```
 
 ### 🏆 Nível e ranking
 

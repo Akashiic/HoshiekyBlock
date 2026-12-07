@@ -65,6 +65,10 @@ public final class IslandCodec {
             yaml.set("nivel.pontos", island.levelPoints());
             yaml.set("nivel.calculado-em", island.levelAt());
         }
+        for (Map.Entry<String, Island.ChallengeRecord> c : island.challenges().entrySet()) {
+            yaml.set("desafios." + c.getKey() + ".vezes", c.getValue().times());
+            yaml.set("desafios." + c.getKey() + ".ultima", c.getValue().last());
+        }
         List<String> built = new ArrayList<>();
         for (Dimension dimension : island.builtDimensions()) {
             built.add(dimension.key());
@@ -125,6 +129,12 @@ public final class IslandCodec {
         island.setLevel(yaml.getLong("nivel.pontos"), yaml.getLong("nivel.calculado-em"));
         for (String mission : yaml.getStringList("missoes.feitas")) {
             island.completeMission(mission);
+        }
+        ConfigurationSection challenges = yaml.getConfigurationSection("desafios");
+        if (challenges != null) {
+            for (String key : challenges.getKeys(false)) {
+                island.putChallenge(key, challenges.getInt(key + ".vezes"), challenges.getLong(key + ".ultima"));
+            }
         }
         for (String key : yaml.getStringList("dimensoes.construidas")) {
             Dimension dimension = Dimension.byKey(key);

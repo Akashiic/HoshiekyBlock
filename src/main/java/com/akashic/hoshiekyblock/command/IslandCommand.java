@@ -24,7 +24,8 @@ public final class IslandCommand implements TabExecutor {
         CRIAR(true, "criar", "create"),
         CASA(true, "casa", "home", "h"),
         TIME(true, "time", "equipe", "team", "membros", "members"),
-        MISSOES(true, "missoes", "missões", "desafios", "missions", "challenges"),
+        MISSOES(true, "missoes", "missões", "missions", "quests"),
+        DESAFIOS(true, "desafios", "desafio", "challenges", "challenge"),
         NIVEL(true, "nivel", "nível", "level", "lvl"),
         TOP(true, "top", "ranking", "rank"),
         VISITAR(true, "visitar", "visit", "v"),
@@ -122,6 +123,13 @@ public final class IslandCommand implements TabExecutor {
             case TRANCAR -> plugin.visits().toggleLock(player);
             case NIVEL -> plugin.levelPanels().level(player, args.length >= 2 ? args[1] : null);
             case TOP -> plugin.levelPanels().top(player);
+            case DESAFIOS -> {
+                if (args.length >= 2) {
+                    plugin.challenges().complete(player, args[1]);
+                } else {
+                    plugin.challenges().show(player);
+                }
+            }
             case MISSOES -> {
                 if (args.length >= 2) {
                     plugin.missions().complete(player, args[1]);
@@ -232,6 +240,12 @@ public final class IslandCommand implements TabExecutor {
                             && mission.id().toLowerCase(Locale.ROOT).startsWith(prefix)) {
                             out.add(mission.id());
                         }
+                    }
+                }
+            } else if (sub == Sub.DESAFIOS) {
+                for (String challenge : plugin.challenges().available(player)) {
+                    if (challenge.toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                        out.add(challenge);
                     }
                 }
             } else if (sub == Sub.REMOVER && main != null) {

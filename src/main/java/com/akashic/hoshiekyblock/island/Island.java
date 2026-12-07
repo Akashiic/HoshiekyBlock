@@ -37,6 +37,7 @@ public final class Island {
     private long levelPoints;
     private long levelAt;
     private final Set<String> missionsDone = new LinkedHashSet<>();
+    private final Map<String, ChallengeRecord> challenges = new LinkedHashMap<>();
     private final Set<Dimension> built = EnumSet.noneOf(Dimension.class);
 
     public Island(UUID id, long index, int centerX, int centerY, int centerZ, UUID owner, String ownerName,
@@ -260,6 +261,27 @@ public final class Island {
     /** Marks a mission done; false if it already was. */
     public boolean completeMission(String id) {
         return missionsDone.add(Objects.requireNonNull(id, "id"));
+    }
+
+    /** How many times the island did a repeatable challenge, and when it last did it (epoch millis). */
+    public record ChallengeRecord(int times, long last) {}
+
+    /** The challenges ({@code desafios.yml}) the island has done, by id. */
+    public Map<String, ChallengeRecord> challenges() {
+        return Collections.unmodifiableMap(challenges);
+    }
+
+    /** One more time for the challenge, done at {@code at}. */
+    public void recordChallenge(String id, long at) {
+        ChallengeRecord before = challenges.get(Objects.requireNonNull(id, "id"));
+        challenges.put(id, new ChallengeRecord(before == null ? 1 : before.times() + 1, at));
+    }
+
+    /** Sets a challenge's record as read from the file. */
+    public void putChallenge(String id, int times, long last) {
+        if (times > 0) {
+            challenges.put(Objects.requireNonNull(id, "id"), new ChallengeRecord(times, Math.max(0, last)));
+        }
     }
 
     /** Whether the island's piece of {@code dimension} has been built (it is built on the first visit). */

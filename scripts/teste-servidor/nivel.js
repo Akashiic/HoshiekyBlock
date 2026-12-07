@@ -90,7 +90,7 @@ const finish = () => { restore(); console.log(`\n${results.filter(r => r).length
     const size = fs.statSync(log).size;
     cmd('papi parse Amigo [%ilha_nivel%|%ilha_pontos%|%ilha_posicao%]');
     await sleep(1500);
-    const out = fs.readFileSync(log, 'utf8').slice(size);
+    const out = fs.readFileSync(log).subarray(size).toString('utf8');
     const m = out.match(/\[(\d+)\|(\d+)\|(\d+)\]/);
     console.log('  papi: ' + (m ? m[0] : out.trim().split('\n').pop()));
     check(!!m && Number(m[2]) === after && Number(m[1]) === Math.floor(after / 100), 'os placeholders mostram o nível e os pontos');
