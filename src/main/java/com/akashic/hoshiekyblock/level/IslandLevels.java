@@ -13,7 +13,6 @@ import java.util.function.Supplier;
 import java.util.logging.Level;
 
 import org.bukkit.Chunk;
-import org.bukkit.ChunkSnapshot;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
@@ -22,19 +21,25 @@ import com.akashic.hoshiekyblock.HoshiekyBlockPlugin;
 import com.akashic.hoshiekyblock.blueprint.ResolvedBlueprint;
 import com.akashic.hoshiekyblock.island.Island;
 import com.akashic.hoshiekyblock.world.Dimension;
+import com.akashic.hoshiekyblock.world.ChunkBlocks;
 import com.akashic.hoshiekyblock.world.IslandWorld;
 
 /**
- * Works out island levels: snapshots of the island's chunks are taken a few per tick on the server thread (never
- * loading a chunk that was not made), counted on another thread, and the result is stored on the island back on the
+ * Works out island levels: the island's chunks are copied a few per tick on the server thread ({@link ChunkBlocks},
+ * never loading a chunk that was not made), counted on another thread, and the result is stored on the island back on the
  * server thread. The blocks of the island's starting model are taken off the counts, so a new island is level 0. One
  * island at a time; asking again for an island already waiting just adds the callback. The islands of players
  * online are recalculated every {@link LevelTable#refreshMinutes()} so the ranking stays fresh.
  */
 public final class IslandLevels {
 
-    /** Chunks snapshotted per tick, at most. */
+    /** Chunks copied per tick, at most. */
     static final int CHUNKS_PER_TICK = 16;
+    /** And no more than this much of the tick (nanoseconds). */
+    static final long TICK_BUDGET = 8_000_000L;
+
+    /** A chunk's blocks, copied on the server thread. */
+    private record Copy(int x, int z, int[][] sections) {}
 
     /** A finished calculation: the points, the level before and after, and the blocks that gave the most. */
     public record Result(Island island, long points, int levelBefore, int level, boolean first,
@@ -54,7 +59,7 @@ public final class IslandLevels {
         final Island island;
         final List<Consumer<Result>> then = new ArrayList<>();
         final List<Supplier<World>> worlds = new ArrayList<>();
-        final List<ChunkSnapshot> snapshots = new ArrayList<>();
+        final List<Copy> copies = new ArrayList<>();
         final int minX;
         final int maxX;
         final int minZ;
@@ -168,13 +173,23 @@ public final class IslandLevels {
             return;
         }
         int taken = 0;
-        while (taken < CHUNKS_PER_TICK && job.world < job.worlds.size()) {
+        long start = System.nanoTime();
+        while (taken < CHUNKS_PER_TICK && job.world < job.worlds.size() && System.nanoTime() - start < TICK_BUDGET) {
             World world = job.worlds.get(job.world).get();
-            if (world != null && (world.isChunkLoaded(job.chunkX, job.chunkZ)
-                || world.loadChunk(job.chunkX, job.chunkZ, false))) {
-                Chunk chunk = world.getChunkAt(job.chunkX, job.chunkZ);
-                job.snapshots.add(chunk.getChunkSnapshot(false, false, false));
-                taken++;
+            try {
+                if (world != null && (world.isChunkLoaded(job.chunkX, job.chunkZ)
+                    || world.loadChunk(job.chunkX, job.chunkZ, false))) {
+                    Chunk chunk = world.getChunkAt(job.chunkX, job.chunkZ);
+                    job.copies.add(new Copy(job.chunkX, job.chunkZ,
+                        ChunkBlocks.read(chunk, world.getMaxHeight(), plugin.getLogger())));
+                    taken++;
+                }
+            } catch (Throwable e) {
+                // Never retried: a failing chunk would otherwise fill the log every tick.
+                queue.poll();
+                plugin.getLogger().log(Level.WARNING, "Erro ao ler o chunk " + job.chunkX + "," + job.chunkZ
+                    + " para o nível da ilha #" + job.island.index() + "; cálculo cancelado.", e);
+                return;
             }
             next(job);
         }
@@ -182,12 +197,11 @@ public final class IslandLevels {
             return;
         }
         counting = true;
-        int maxHeight = plugin.islandWorld().world().getMaxHeight();
         Map<Integer, Long> model = modelCounts(job.island);
         plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
             Map<Integer, Long> counts;
             try {
-                counts = count(job, maxHeight);
+                counts = count(job);
             } catch (RuntimeException e) {
                 plugin.getLogger().log(Level.WARNING, "Erro ao calcular o nível da ilha #" + job.island.index(), e);
                 counts = null;
@@ -229,27 +243,25 @@ public final class IslandLevels {
     }
 
     /** Off the server thread: how many of each block (id and data) are in the island's squares. */
-    @SuppressWarnings("deprecation") // Block ids and data: how 1.7.10 chunks store blocks, mod blocks included.
-    private static Map<Integer, Long> count(Job job, int maxHeight) {
+    private static Map<Integer, Long> count(Job job) {
         Map<Integer, Long> counts = new HashMap<>();
-        int sections = maxHeight >> 4;
-        for (ChunkSnapshot snapshot : job.snapshots) {
-            int baseX = snapshot.getX() << 4;
-            int baseZ = snapshot.getZ() << 4;
+        for (Copy copy : job.copies) {
+            int baseX = copy.x() << 4;
+            int baseZ = copy.z() << 4;
             int fromX = Math.max(0, job.minX - baseX);
             int toX = Math.min(15, job.maxX - baseX);
             int fromZ = Math.max(0, job.minZ - baseZ);
             int toZ = Math.min(15, job.maxZ - baseZ);
-            for (int section = 0; section < sections; section++) {
-                if (snapshot.isSectionEmpty(section)) {
+            for (int[] blocks : copy.sections()) {
+                if (blocks == null) {
                     continue;
                 }
-                for (int y = section << 4; y < (section << 4) + 16; y++) {
+                for (int y = 0; y < 16; y++) {
                     for (int x = fromX; x <= toX; x++) {
                         for (int z = fromZ; z <= toZ; z++) {
-                            int id = snapshot.getBlockTypeId(x, y, z);
-                            if (id != 0) {
-                                counts.merge(LevelTable.key(id, snapshot.getBlockData(x, y, z)), 1L, Long::sum);
+                            int block = blocks[ChunkBlocks.index(x, y, z)];
+                            if (block != 0) {
+                                counts.merge(LevelTable.key(block >> 4, block & 15), 1L, Long::sum);
                             }
                         }
                     }

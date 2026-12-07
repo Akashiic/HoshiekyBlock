@@ -23,6 +23,13 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   count-0 trick).
 * **Java 21 bytecode is fine on production** (Expeditions already ships it). `-Xlint:all -Werror`: deprecated 1.7.10
   calls (block ids, `setTypeIdAndData`) need a local `@SuppressWarnings("deprecation")` with the reason.
+* **EndlessIDs** (production: 1.7.4 with ChunkAPI, under RFB) throws `UnsupportedOperationException` ("A mod that is
+  incompatible with EndlessIDs...") whenever the vanilla block array is read, and `CraftChunk#getChunkSnapshot` reads
+  it: island levels retried that every tick and filled the production log. Blocks are read with `world/ChunkBlocks`
+  (the section getters EndlessIDs rewrites, by reflection with Crucible's SRG names; Bukkit snapshot as fallback), and a
+  chunk that fails is dropped, never retried. A test server with EndlessIDs needs `-Dfml.queryResult=confirm` (ChunkAPI
+  asks before converting the world), and players crash it without the Bukkit-EndlessIDs compat plugin, so test from
+  the console.
 * **Void world**: `generateBlockSections`, not `generate` (EndlessIDs; same choice as AkashicVoidGenerator). The plugin
   `loadbefore: [Multiverse-Core]` and creates the world in `onEnable`, then registers it in Multiverse one tick later.
   A bedrock block sits under the world spawn (cell 0 is never an island).

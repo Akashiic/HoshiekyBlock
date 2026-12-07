@@ -6,9 +6,9 @@ import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.logging.Level;
 
 import org.bukkit.Chunk;
-import org.bukkit.ChunkSnapshot;
 import org.bukkit.World;
 import org.bukkit.block.BlockState;
 import org.bukkit.entity.Entity;
@@ -17,6 +17,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.scheduler.BukkitTask;
 
 import com.akashic.hoshiekyblock.HoshiekyBlockPlugin;
+import com.akashic.hoshiekyblock.world.ChunkBlocks;
 import com.akashic.hoshiekyblock.world.Dimension;
 import com.akashic.hoshiekyblock.world.IslandWorld;
 
@@ -53,7 +54,8 @@ public final class IslandEraser {
         int chunkX;
         int chunkZ;
         int section = -1;
-        ChunkSnapshot snapshot;
+        /** The chunk's blocks when the eraser reached it ({@link ChunkBlocks}). */
+        int[][] blocks;
         long cleared;
 
         Job(Island island, int radius) {
@@ -129,25 +131,39 @@ public final class IslandEraser {
             }
             World world = job.worlds.get(job.world).get();
             if (job.section < 0) {
-                // A new chunk: skip it if it was never made, else empty its containers and take a snapshot.
+                // A new chunk: skip it if it was never made, else empty its containers and copy its blocks.
                 if (world == null || !world.isChunkLoaded(job.chunkX, job.chunkZ)
                     && !world.loadChunk(job.chunkX, job.chunkZ, false)) {
                     nextChunk(job);
                     continue;
                 }
                 Chunk chunk = world.getChunkAt(job.chunkX, job.chunkZ);
-                for (BlockState state : chunk.getTileEntities()) {
-                    if (state instanceof InventoryHolder holder && inside(job, state.getX(), state.getZ())) {
-                        holder.getInventory().clear();
+                try {
+                    for (BlockState state : chunk.getTileEntities()) {
+                        if (state instanceof InventoryHolder holder && inside(job, state.getX(), state.getZ())) {
+                            holder.getInventory().clear();
+                        }
                     }
+                    job.blocks = ChunkBlocks.read(chunk, world.getMaxHeight(), plugin.getLogger());
+                } catch (Throwable e) {
+                    // Skipped, never retried: a failing chunk would otherwise fill the log every tick.
+                    plugin.getLogger().log(Level.WARNING, "Erro ao ler o chunk " + job.chunkX + "," + job.chunkZ
+                        + " da ilha " + job.label + "; ele fica como está.", e);
+                    nextChunk(job);
+                    continue;
                 }
-                job.snapshot = chunk.getChunkSnapshot(false, false, false);
                 job.section = 0;
             }
-            int top = world.getMaxHeight() >> 4;
-            if (job.section < top) {
-                if (!job.snapshot.isSectionEmpty(job.section)) {
-                    blocks += clearSection(world, job);
+            if (job.section < job.blocks.length) {
+                if (job.blocks[job.section] != null) {
+                    try {
+                        blocks += clearSection(world, job);
+                    } catch (RuntimeException e) {
+                        plugin.getLogger().log(Level.WARNING, "Erro ao apagar o chunk " + job.chunkX + ","
+                            + job.chunkZ + " da ilha " + job.label + "; ele fica como está.", e);
+                        nextChunk(job);
+                        continue;
+                    }
                     sections++;
                 }
                 job.section++;
@@ -162,7 +178,7 @@ public final class IslandEraser {
         }
     }
 
-    @SuppressWarnings("deprecation") // setTypeIdAndData/getBlockTypeId: the 1.7.10 way, mod blocks included.
+    @SuppressWarnings("deprecation") // setTypeIdAndData: the 1.7.10 way, mod blocks included.
     private int clearSection(World world, Job job) {
         int count = 0;
         int baseX = job.chunkX << 4;
@@ -172,11 +188,12 @@ public final class IslandEraser {
         int fromZ = Math.max(0, job.minZ - baseZ);
         int toZ = Math.min(15, job.maxZ - baseZ);
         Chunk chunk = world.getChunkAt(job.chunkX, job.chunkZ);
+        int[] blocks = job.blocks[job.section];
         // Top down, so nothing above is left hanging for a moment (sand, torches).
         for (int y = (job.section << 4) + 15; y >= job.section << 4; y--) {
             for (int x = fromX; x <= toX; x++) {
                 for (int z = fromZ; z <= toZ; z++) {
-                    if (job.snapshot.getBlockTypeId(x, y, z) != 0) {
+                    if (blocks[ChunkBlocks.index(x, y, z)] != 0) {
                         chunk.getBlock(x, y, z).setTypeIdAndData(0, (byte) 0, false);
                         count++;
                     }
@@ -203,7 +220,7 @@ public final class IslandEraser {
 
     private static void nextChunk(Job job) {
         job.section = -1;
-        job.snapshot = null;
+        job.blocks = null;
         job.chunkX++;
         if (job.chunkX > job.maxX >> 4) {
             job.chunkX = job.minX >> 4;
