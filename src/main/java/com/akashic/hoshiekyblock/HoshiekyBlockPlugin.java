@@ -245,6 +245,9 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
                 IslandWorld world = new IslandWorld(this, settings.worldName(), dimension, grid.height());
                 world.load(grid.height());
                 dimensionWorlds.put(dimension, world);
+                if (world.created()) {
+                    forgetPieces(dimension, world.name());
+                }
             }
         }
 
@@ -372,6 +375,25 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
             radius = fit;
         }
         return new IslandGrid(settings.islandSpacing(), radius, settings.islandHeight());
+    }
+
+    /**
+     * A dimension world that had to be created (first run, or the owner deleted its folder) holds none of the islands'
+     * pieces: they are marked as not built, so the next visit builds them again instead of landing in the void.
+     */
+    private void forgetPieces(Dimension dimension, String worldName) {
+        int count = 0;
+        for (Island island : registry.all()) {
+            if (island.built(dimension)) {
+                island.unmarkBuilt(dimension);
+                storage.save(island);
+                count++;
+            }
+        }
+        if (count > 0) {
+            getLogger().info("O mundo '" + worldName + "' foi criado do zero (a pasta dele não existia): as partes de "
+                + count + " ilha(s) lá serão construídas de novo na próxima visita.");
+        }
     }
 
     /** The model of each dimension that is on; a broken or missing one falls back to the one in the jar. */

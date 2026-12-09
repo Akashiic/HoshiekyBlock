@@ -6,6 +6,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -46,6 +48,36 @@ public final class PlayerListener implements Listener {
             }
         }
         track(player, player.getLocation(), false);
+        // Next tick: the join position is final then (other plugins may move the player while joining).
+        plugin.getServer().getScheduler().runTask(plugin, () -> rescueFromVoid(player));
+    }
+
+    /**
+     * A player who logged out where there are no blocks any more (a deleted Nether/End world, an erased island)
+     * would fall into the void on joining: they are sent to their island, or to the main world's spawn.
+     */
+    private void rescueFromVoid(Player player) {
+        if (!player.isOnline() || player.isDead() || player.isFlying()) {
+            return;
+        }
+        Location at = player.getLocation();
+        World world = at.getWorld();
+        if (!plugin.isIslandWorld(world)) {
+            return;
+        }
+        int x = at.getBlockX();
+        int z = at.getBlockZ();
+        for (int y = Math.min(at.getBlockY(), world.getMaxHeight() - 1); y >= 0; y--) {
+            if (world.getBlockAt(x, y, z).getType() != Material.AIR) {
+                return;
+            }
+        }
+        Island island = plugin.registry().primary(player.getUniqueId());
+        Location destination = island != null ? plugin.islands().safeHome(island)
+            : plugin.getServer().getWorlds().get(0).getSpawnLocation();
+        plugin.getLogger().info(player.getName() + " entrou sobre o vazio em " + world.getName() + " (" + x + ", "
+            + at.getBlockY() + ", " + z + "); levado para " + (island != null ? "a ilha." : "o spawn."));
+        plugin.teleports().teleportNow(player, destination);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

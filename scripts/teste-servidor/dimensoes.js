@@ -4,8 +4,8 @@
 // ilha do Nether é construída e que ele chega nela; enche a moldura do End com 12 olhos (o portal abre), tenta entrar
 // com a etapa 4 aberta (recusado), libera o End pelo config.yml (dimensoes.end.etapa: 0, /hb recarregar), entra no
 // End, volta pelo portal do End, vai de novo ao Nether (já construído) e volta pelo portal do modelo.
-// Começa com as dimensões ainda não construídas: para repetir, pare o servidor, apague <mundo>/hoshieky_ilhas/dimensions
-// e a seção dimensoes do arquivo da ilha do Hoshi (dados/ilhas).
+// Começa com as dimensões ainda não construídas: para repetir, pare o servidor e apague <mundo>/hoshieky_ilhas/dimensions
+// (o plugin vê que os mundos são novos e esquece as partes construídas das ilhas).
 // FIFO: a entrada do console; CONFIG: o config.yml do plugin.
 const mc = require('minecraft-protocol');
 const fml = require('./fml');
@@ -26,7 +26,7 @@ const islandFile = () => { const dir = require('path').join(require('path').dirn
   return fs.readdirSync(dir).map(f => fs.readFileSync(require('path').join(dir, f), 'utf8')).find(t => /nome: Hoshi\n/.test(t)) || ''; };
 
 (async () => {
-  if (/construidas:/.test(islandFile())) {
+  if (/construidas:\n\s*-/.test(islandFile())) {
     console.log('As dimensões do Hoshi já foram construídas numa rodada anterior: veja no topo do arquivo como zerar.');
     process.exit(2);
   }

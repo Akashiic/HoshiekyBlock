@@ -33,6 +33,10 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   asks before converting the world; when Maven Central answers 429, put fastutil 8.5.18 in `~/.m2/repository`),
   and players crash it without the Bukkit-EndlessIDs compat plugin, so test from
   the console.
+* **Distant Horizons** (production, 1.7.10 port 0.1.19) generates chunks far around players through the server's own
+  chunk provider, so every one of them ran the mods' world generators below: that is how terrain and structures
+  spread over the island Nether. Netherlicious replaces provider type -1 (`NetherWorldProvider`), but its own world
+  generators check dimension -1 and the island worlds keep the plugin's generator, so it only changes their biomes.
 * **Mods' world generators** (Forge `IWorldGenerator`) run on every new chunk of every world after the chunk
   generator (Crucible's `GameRegistry.generateWorld` iterates `worldGenerators`), so mods that only check "nether/end
   provider" built terrain and structures in the island Nether. `world/ModWorldGen` replaces each one in `GameRegistry`
@@ -75,6 +79,11 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   when `keepSpawnInMemory` is off, as on production); the old `World` then makes Crucible build an empty
   `DIM<id>` world in the main world folder. `IslandWorld#world()` loads it back by name, and worlds are compared by
   name (`IslandWorld#is`). Both dimension worlds also need to be in GriefPreventionPlus `DisabledWorlds`.
+  The owner may delete a dimension world's folder (done on production after mods had filled it with terrain): a world
+  whose `level.dat` did not exist at load (`IslandWorld#created`) makes every island forget that piece, so it is built
+  again on the next crossing. A player who logged out in the deleted world comes back at the main world's spawn
+  (Crucible: the recreated world has another UUID); one who joins over the void in an island world is sent to their
+  island (`PlayerListener#rescueFromVoid`). Checked with `scripts/teste-servidor/dimensoes.js` and `vazio.js`.
 * **Visits**: `Island#locked` (saved as `visitas-trancadas`) closes an island to non-team players; `VisitGuard`
   cancels moves and teleports into it, and locking sends the visitors on it to the spawn.
 * **Obsidian**: 1.7.10 fires no event when lava hardens, so `ObsidianListener` remembers the lava sources next to

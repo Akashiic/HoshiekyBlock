@@ -22,6 +22,7 @@ public final class IslandWorld {
     private final String name;
     private final World.Environment environment;
     private final VoidGenerator generator;
+    private boolean created;
     private World world;
     private int spawnHeight;
 
@@ -44,6 +45,11 @@ public final class IslandWorld {
 
     public VoidGenerator generator() {
         return generator;
+    }
+
+    /** Whether the last {@link #load(int)} created the world: its folder had no level.dat (first run, or deleted). */
+    public boolean created() {
+        return created;
     }
 
     public String name() {
@@ -84,6 +90,7 @@ public final class IslandWorld {
             }
         } else {
             logger.info("Carregando o mundo das ilhas '" + name + "'...");
+            created = !new java.io.File(Bukkit.getWorldContainer(), name + java.io.File.separator + "level.dat").isFile();
             // No structures: a void generator has no populators, and generateStructures(false) keeps fortresses,
             // villages and the rest out (in the nether and the end too).
             world = new WorldCreator(name)

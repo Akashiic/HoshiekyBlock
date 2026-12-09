@@ -315,6 +315,11 @@ public final class Island {
         built.add(Objects.requireNonNull(dimension, "dimension"));
     }
 
+    /** The piece is gone (its world was deleted): it is built again on the next visit. */
+    public void unmarkBuilt(Dimension dimension) {
+        built.remove(dimension);
+    }
+
     /** The team member becomes the owner; the old owner stays on in the team. */
     void transferTo(UUID newOwner) {
         String newName = team.remove(newOwner);
