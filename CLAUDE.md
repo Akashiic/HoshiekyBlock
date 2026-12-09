@@ -33,6 +33,13 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   asks before converting the world; when Maven Central answers 429, put fastutil 8.5.18 in `~/.m2/repository`),
   and players crash it without the Bukkit-EndlessIDs compat plugin, so test from
   the console.
+* **Mods' world generators** (Forge `IWorldGenerator`) run on every new chunk of every world after the chunk
+  generator (Crucible's `GameRegistry.generateWorld` iterates `worldGenerators`), so mods that only check "nether/end
+  provider" built terrain and structures in the island Nether. `world/ModWorldGen` replaces each one in `GameRegistry`
+  with a proxy that skips the island worlds (checked again every minute for late ones, originals put back on disable).
+  Crucible's per-world `worldgen-<mod>-<Class>` switch is keyed by class name and cached for the first world only; the
+  proxy asks it itself for the original class. Checked on the test server with a fake generator (glowstone in every
+  new chunk: 16 of 16 in `world`, none in the island worlds; all three without the proxy).
 * **Void world**: `generateBlockSections`, not `generate` (EndlessIDs; same choice as AkashicVoidGenerator). The plugin
   `loadbefore: [Multiverse-Core]` and creates the world in `onEnable`, then registers it in Multiverse one tick later.
   A bedrock block sits under the world spawn (cell 0 is never an island).

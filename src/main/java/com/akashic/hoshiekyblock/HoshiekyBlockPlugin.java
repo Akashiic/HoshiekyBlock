@@ -82,6 +82,7 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
     private Effects effects;
     private IslandGrid grid;
     private IslandWorld islandWorld;
+    private com.akashic.hoshiekyblock.world.ModWorldGen modWorldGen;
     private IslandRegistry registry;
     private IslandStorage storage;
     private IslandEraser eraser;
@@ -227,6 +228,16 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
         }
         grid = layout(settings, problems);
 
+        // Before the worlds load: mods' world generators would build terrain and structures in their new chunks.
+        String worldName = settings.worldName();
+        modWorldGen = new com.akashic.hoshiekyblock.world.ModWorldGen(getLogger(),
+            name -> name.equals(worldName) || name.startsWith(worldName + "/dimensions/"));
+        int wrapped = modWorldGen.install();
+        if (wrapped > 0) {
+            getLogger().info("Geração de terreno dos mods desligada nos mundos das ilhas (" + wrapped + " geradores).");
+        }
+        // Mods that register a generator later are caught here.
+        getServer().getScheduler().runTaskTimer(this, modWorldGen::install, 20L, 1200L);
         islandWorld = new IslandWorld(this, settings.worldName(), settings.biome(), grid.height());
         islandWorld.load(grid.height());
         for (Dimension dimension : Dimension.values()) {
@@ -408,6 +419,9 @@ public final class HoshiekyBlockPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (modWorldGen != null) {
+            modWorldGen.uninstall();
+        }
         if (obsidian != null) {
             obsidian.shutdown();
         }
