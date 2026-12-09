@@ -23,6 +23,8 @@ public final class IslandWorld {
     private final World.Environment environment;
     private final VoidGenerator generator;
     private boolean created;
+    /** The generator line is logged once (the world is loaded again each time Forge unloads it). */
+    private boolean reported;
     private World world;
     private int spawnHeight;
 
@@ -93,16 +95,24 @@ public final class IslandWorld {
             created = !new java.io.File(Bukkit.getWorldContainer(), name + java.io.File.separator + "level.dat").isFile();
             // No structures: a void generator has no populators, and generateStructures(false) keeps fortresses,
             // villages and the rest out (in the nether and the end too).
-            world = new WorldCreator(name)
+            world = VanillaProvider.during(environment, name, logger, () -> new WorldCreator(name)
                 .environment(environment)
                 .type(WorldType.FLAT)
                 .generateStructures(false)
                 .generator(generator)
-                .createWorld();
+                .createWorld());
         }
         if (world == null) {
             throw new IllegalStateException("o servidor não criou o mundo '" + name + "'");
         }
+        String generation = VanillaProvider.describe(world);
+        if (generation != null && !VanillaProvider.usesPluginGenerator(generation)) {
+            logger.warning("O mundo '" + name + "' não está com o gerador vazio do plugin (" + generation + "):"
+                + " chunks novos dele vão nascer com terreno. Mande este log para quem cuida do plugin.");
+        } else if (!reported && generation != null) {
+            logger.info("Mundo '" + name + "': " + generation + ".");
+        }
+        reported = true;
         world.setKeepSpawnInMemory(false);
         world.setSpawnLocation(0, spawnHeight, 0);
         // One block of bedrock under the world spawn (cell 0, never an island): whoever is sent to the spawn of
