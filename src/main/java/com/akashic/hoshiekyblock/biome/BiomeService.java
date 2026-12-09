@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -28,6 +29,7 @@ import com.akashic.hoshiekyblock.mission.MissionService;
 import com.akashic.hoshiekyblock.text.ChatCenter;
 import com.akashic.hoshiekyblock.text.Components;
 import com.akashic.hoshiekyblock.text.Text;
+import com.akashic.hoshiekyblock.world.ChunkBiomes;
 
 import net.md_5.bungee.api.chat.BaseComponent;
 
@@ -46,6 +48,8 @@ public final class BiomeService implements Listener {
     static final int ROW_RIGHT = ChatCenter.LIMIT - 16;
 
     private final HoshiekyBlockPlugin plugin;
+    /** "island id@chunk x,z" that failed once: logged once, not painted again this session. */
+    private final Set<String> failed = new java.util.HashSet<>();
 
     public BiomeService(HoshiekyBlockPlugin plugin) {
         this.plugin = plugin;
@@ -320,9 +324,10 @@ public final class BiomeService implements Listener {
 
             @Override
             public void run() {
-                for (int i = 0; i < CHUNKS_PER_TICK && next < chunks.size(); i++, next++) {
-                    int[] c = chunks.get(next);
-                    if (world.isChunkLoaded(c[0], c[1]) && paint(world, island, biome, c[0], c[1], radius)) {
+                for (int i = 0; i < CHUNKS_PER_TICK && next < chunks.size(); i++) {
+                    int[] c = chunks.get(next++); // Moved on first: a chunk that fails is never tried again.
+                    if (world.isChunkLoaded(c[0], c[1])
+                        && paint(world, world.getChunkAt(c[0], c[1]), island, biome, radius)) {
                         world.refreshChunk(c[0], c[1]);
                     }
                 }
@@ -334,22 +339,29 @@ public final class BiomeService implements Listener {
         return chunks.size();
     }
 
-    /** Sets the biome on the chunk's columns inside the island's square; true if any changed. */
-    private static boolean paint(World world, Island island, Biome biome, int cx, int cz, int radius) {
-        boolean changed = false;
+    /**
+     * Sets the biome on the chunk's columns inside the island's square ({@link ChunkBiomes}, which EndlessIDs allows);
+     * true if any changed. An error is logged once per island and chunk and reads as "nothing changed".
+     */
+    private boolean paint(World world, Chunk chunk, Island island, Biome biome, int radius) {
+        int cx = chunk.getX();
+        int cz = chunk.getZ();
         int minX = Math.max(cx << 4, island.centerX() - radius);
         int maxX = Math.min((cx << 4) + 15, island.centerX() + radius);
         int minZ = Math.max(cz << 4, island.centerZ() - radius);
         int maxZ = Math.min((cz << 4) + 15, island.centerZ() + radius);
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                if (world.getBiome(x, z) != biome) {
-                    world.setBiome(x, z, biome);
-                    changed = true;
-                }
-            }
+        if (minX > maxX || minZ > maxZ) {
+            return false;
         }
-        return changed;
+        try {
+            return ChunkBiomes.paint(world, chunk, minX, maxX, minZ, maxZ, biome, plugin.getLogger());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            if (failed.add(island.id() + "@" + cx + "," + cz)) {
+                plugin.getLogger().log(Level.WARNING, "Erro ao mudar o bioma do chunk " + cx + "," + cz
+                    + " da ilha #" + island.index() + "; ele fica como está.", e);
+            }
+            return false;
+        }
     }
 
     /** A chunk of an island with its own biome loads (or is generated): give it that biome before players see it. */
@@ -376,13 +388,14 @@ public final class BiomeService implements Listener {
         int radius = plugin.grid().radius();
         for (Island island : islands) {
             Biome biome = chosen(island);
-            paint(world, island, biome, chunk.getX(), chunk.getZ(), radius);
-            if (world.getBiome(Math.max(x, island.centerX() - radius), Math.max(z, island.centerZ() - radius))
+            paint(world, chunk, island, biome, radius);
+            if (!failed.contains(island.id() + "@" + chunk.getX() + "," + chunk.getZ())
+                && world.getBiome(Math.max(x, island.centerX() - radius), Math.max(z, island.centerZ() - radius))
                 != biome) {
                 // Not in the world's chunk list yet: try again next tick and send it again.
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     if (world.isChunkLoaded(chunk.getX(), chunk.getZ())
-                        && paint(world, island, biome, chunk.getX(), chunk.getZ(), radius)) {
+                        && paint(world, world.getChunkAt(chunk.getX(), chunk.getZ()), island, biome, radius)) {
                         world.refreshChunk(chunk.getX(), chunk.getZ());
                     }
                 });

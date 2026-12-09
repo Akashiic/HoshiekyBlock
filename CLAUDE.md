@@ -27,8 +27,11 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   incompatible with EndlessIDs...") whenever the vanilla block array is read, and `CraftChunk#getChunkSnapshot` reads
   it: island levels retried that every tick and filled the production log. Blocks are read with `world/ChunkBlocks`
   (the section getters EndlessIDs rewrites, by reflection with Crucible's SRG names; Bukkit snapshot as fallback), and a
-  chunk that fails is dropped, never retried. A test server with EndlessIDs needs `-Dfml.queryResult=confirm` (ChunkAPI
-  asks before converting the world), and players crash it without the Bukkit-EndlessIDs compat plugin, so test from
+  chunk that fails is dropped, never retried. The biome array is forbidden too (`World#setBiome` writes it):
+  `world/ChunkBiomes` writes EndlessIDs' own `ChunkBiomeHook#getBiomeShortArray` (`short[256]`, `z << 4 | x`, the
+  biome id) and marks the chunk changed; reading biomes with `World#getBiome` is fine. A test server with EndlessIDs needs `-Dfml.queryResult=confirm` (ChunkAPI
+  asks before converting the world; when Maven Central answers 429, put fastutil 8.5.18 in `~/.m2/repository`),
+  and players crash it without the Bukkit-EndlessIDs compat plugin, so test from
   the console.
 * **Void world**: `generateBlockSections`, not `generate` (EndlessIDs; same choice as AkashicVoidGenerator). The plugin
   `loadbefore: [Multiverse-Core]` and creates the world in `onEnable`, then registers it in Multiverse one tick later.
@@ -97,7 +100,7 @@ adicionar | remover | sair | definircasa` (`aceitar`/`recusar` are the invite's 
   and rewards are shared with `MissionBook`/`MissionService`. `/ilha desafios` took that alias from `missoes`.
   Checked with `scripts/teste-servidor/desafios.js`.
 * **Biomes** (`biomas.yml`, `biome/`): the owner picks the biome of the island's square (`Island#biome`, saved as
-  `bioma.tipo`, a Bukkit name). `World#setBiome` only touches loaded chunks, so `BiomeService#apply` paints the loaded
+  `bioma.tipo`, a Bukkit name). Biomes change only in loaded chunks (`ChunkBiomes`, see EndlessIDs), so `BiomeService#apply` paints the loaded
   ones a few per tick and `refreshChunk`s them, and `onChunkLoad` paints every chunk of an island with its own biome
   when it loads (generated or from disk; retried a tick later if the chunk is not in the world's list yet), so
   nothing depends on chunk saving. `/hb info` shows the biome stored at the center. Checked with
